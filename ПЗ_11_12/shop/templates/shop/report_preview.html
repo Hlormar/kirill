@@ -1,0 +1,22 @@
+<section class="card dataset" id="{{ section_id }}" aria-labelledby="{{ section_id }}-title">
+<h2 id="{{ section_id }}-title">{{ title }}</h2>
+{% if preview %}
+<p class="data-total">Строк {{ preview.count }} · Итого {{ preview.total|floatformat:"2g" }} ₽</p>
+<div class="table-scroll">
+<table class="data-table">
+<thead><tr>{% for header in preview.headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for pk, day, partner, product, quantity, price, amount in preview.page %}
+<tr><td>{{ pk }}</td><td>{{ day|date:"d.m.Y" }}</td><td>{{ partner }}</td><td>{{ product }}</td><td>{{ quantity|floatformat:"2g" }}</td><td>{{ price|floatformat:"2g" }}</td><td>{{ amount|floatformat:"2g" }}</td></tr>
+{% empty %}<tr><td colspan="7">По выбранным условиям записей нет.</td></tr>{% endfor %}
+</tbody></table>
+</div>
+{% if preview.page.paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Страницы таблицы {{ title }}">
+{% if preview.page.has_previous %}<a href="?{{ page_key }}={{ preview.page.previous_page_number }}{% if query %}&amp;{{ query }}{% endif %}#{{ section_id }}">Предыдущая</a>{% endif %}
+<span>Страница {{ preview.page.number }} из {{ preview.page.paginator.num_pages }}</span>
+{% if preview.page.has_next %}<a href="?{{ page_key }}={{ preview.page.next_page_number }}{% if query %}&amp;{{ query }}{% endif %}#{{ section_id }}">Следующая</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}<p>Исправьте параметры отбора, чтобы показать данные.</p>{% endif %}
+</section>

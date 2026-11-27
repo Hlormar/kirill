@@ -1,0 +1,287 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from decimal import Decimal
+from html import escape
+from io import BytesIO
+from pathlib import Path
+
+from django.core.paginator import Paginator
+from django.db import connection
+from django.db.models import Count, F, Sum
+from django.utils import timezone
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer, TableStyle
+
+from .models import Product, Sale, SaleProduct, Supplier, SupplyProduct
+
+# Отдельный поток владеет подключением и формирует готовый результат.
+executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="shop-report")
+FONT_DIR = Path(__file__).with_name("fonts")
+pdfmetrics.registerFont(TTFont("Report", str(FONT_DIR / "DejaVuSans.ttf")))
+
+REPORTS = {
+    "sales": ("Продажи по товарам", ("Продажа", "Дата", "Сотрудник", "Товар", "Кол-во", "Цена, ₽", "Сумма, ₽")),
+    "supplies": ("Поставки по поставщикам", ("Поставка", "Дата", "Поставщик", "Товар", "Кол-во", "Цена, ₽", "Сумма, ₽")),
+}
+
+
+def money(value):
+    return f"{value:,.2f}".replace(",", " ").replace(".", ",")
+
+
+def rows_for(kind, start=None, end=None, supplier_id=None):
+    if kind == "sales":
+        qs = SaleProduct.objects.select_related("sale__employee", "product")
+        date_field = "sale__sale_date"
+    else:
+        qs = SupplyProduct.objects.select_related("supply__supplier", "product")
+        date_field = "supply__supply_date"
+        if supplier_id is not None:
+            qs = qs.filter(supply__supplier_id=supplier_id)
+    if start:
+        qs = qs.filter(**{date_field + "__gte": start})
+    if end:
+        qs = qs.filter(**{date_field + "__lte": end})
+    for row in qs.order_by(date_field, "pk"):
+        if kind == "sales":
+            doc = row.sale
+            day, company, price = doc.sale_date, str(doc.employee), row.unit_price
+        else:
+            doc = row.supply
+            day, company, price = doc.supply_date, str(doc.supplier), row.supplier_price
+        yield doc.pk, day, company, row.product.name, row.quantity, price, row.quantity * price
+
+
+def preview_data(filters, sales_page=None, supplies_page=None):
+    previews = {}
+    for kind, page_number in (("sales", sales_page), ("supplies", supplies_page)):
+        if filters[kind] is None:
+            previews[kind + "_preview"] = None
+            continue
+        rows = list(rows_for(kind, **filters[kind]))
+        paginator = Paginator(rows, 20)
+        previews[kind + "_preview"] = {
+            "page": paginator.get_page(page_number),
+            "count": len(rows),
+            "total": sum((row[-1] for row in rows), Decimal(0)),
+            "headers": REPORTS[kind][1],
+        }
+    return previews
+
+
+def make_pdf(kind, start=None, end=None, supplier_id=None):
+    title, headers = REPORTS[kind]
+    rows = list(rows_for(kind, start, end, supplier_id))
+    total = sum((row[-1] for row in rows), Decimal(0))
+    body = ParagraphStyle("body", fontName="Report", fontSize=9, leading=13)
+    heading = ParagraphStyle("title", fontName="Report", fontSize=20, leading=25)
+    data = [headers]
+    for pk, day, partner, product, quantity, price, amount in rows:
+        data.append([pk, day.strftime("%d.%m.%Y"), Paragraph(escape(partner), body),
+                     Paragraph(escape(product), body), money(quantity), money(price), money(amount)])
+    table = LongTable(data, colWidths=[66, 83, 153, 162, 66, 96, 112], repeatRows=1)
+    table.setStyle(TableStyle([
+        ("FONTNAME", (0, 0), (-1, -1), "Report"),
+        ("FONTNAME", (0, 0), (-1, 0), "Report"),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#173e35")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.HexColor("#eef5f1"), colors.white]),
+        ("ALIGN", (4, 0), (-1, -1), "RIGHT"),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+    since = start.strftime("%d.%m.%Y") if start else "начало"
+    until = end.strftime("%d.%m.%Y") if end else "последняя дата"
+    criteria = f"Период: {since} — {until}."
+    if kind == "supplies":
+        supplier = Supplier.objects.get(pk=supplier_id).name if supplier_id is not None else "Все поставщики"
+        criteria = f"Поставщик: {escape(supplier)}."
+        if start or end:
+            criteria += f" Период: {since} — {until}."
+    output = BytesIO()
+    doc = SimpleDocTemplate(output, pagesize=landscape(A4), title=title,
+                            leftMargin=44, rightMargin=44, topMargin=40, bottomMargin=42)
+
+    def page_number(canvas, document):
+        canvas.setFont("Report", 9)
+        canvas.drawRightString(document.pagesize[0] - 44, 24, str(document.page))
+
+    doc.build([
+        Paragraph(title, heading), Spacer(1, 10),
+        Paragraph(f"{criteria} Строк: {len(rows)}. Итого: {money(total)} ₽.", body),
+        Spacer(1, 12), table,
+    ], onFirstPage=page_number, onLaterPages=page_number)
+    return output.getvalue()
+
+
+def make_docx(kind, start=None, end=None, supplier_id=None):
+    from docx import Document
+    from docx.enum.section import WD_ORIENT
+    from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Mm, Pt, RGBColor
+
+    title, headers = REPORTS[kind]
+    rows = list(rows_for(kind, start, end, supplier_id))
+    total = sum((row[-1] for row in rows), Decimal(0))
+    document = Document()
+    for border in document.styles.element.xpath(".//w:pBdr"):
+        border.getparent().remove(border)
+    section = document.sections[0]
+    section.orientation = WD_ORIENT.LANDSCAPE
+    section.page_width, section.page_height = Mm(297), Mm(210)
+    section.top_margin = section.bottom_margin = Mm(15)
+    section.left_margin = section.right_margin = Mm(15)
+    normal = document.styles["Normal"]
+    normal.font.name = "Arial"
+    normal.font.size = Pt(9)
+    normal.font.color.rgb = RGBColor(0, 0, 0)
+    normal.paragraph_format.space_after = Pt(5)
+    title_style = document.styles["Title"]
+    title_style.font.name = "Arial"
+    title_style.font.size = Pt(22)
+    title_style.font.color.rgb = RGBColor(0, 0, 0)
+    document.add_paragraph(title, style="Title")
+    since = start.strftime("%d.%m.%Y") if start else "начало"
+    until = end.strftime("%d.%m.%Y") if end else "последняя дата"
+    document.add_paragraph(f"Период {since} — {until}")
+    document.add_paragraph(f"Строк {len(rows)}. Итого {money(total)} ₽.")
+
+    table = document.add_table(rows=1, cols=len(headers))
+    table.autofit = False
+    widths = [20, 27, 48, 73, 24, 34, 41]
+    for column, width in zip(table.columns, widths):
+        column.width = Mm(width)
+    borders = OxmlElement("w:tblBorders")
+    for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        border = OxmlElement("w:" + edge)
+        for key, value in (("val", "single"), ("sz", "4"), ("color", "D9D9D9")):
+            border.set(qn("w:" + key), value)
+        borders.append(border)
+    table._tbl.tblPr.append(borders)
+    margins = OxmlElement("w:tblCellMar")
+    for side, size in (("top", "75"), ("bottom", "75"), ("left", "90"), ("right", "90")):
+        margin = OxmlElement("w:" + side)
+        margin.set(qn("w:w"), size)
+        margin.set(qn("w:type"), "dxa")
+        margins.append(margin)
+    table._tbl.tblPr.append(margins)
+    table.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
+
+    records = [headers]
+    records.extend((pk, day.strftime("%d.%m.%Y"), partner, product,
+                    money(quantity), money(price), money(amount))
+                   for pk, day, partner, product, quantity, price, amount in rows)
+    for index, record in enumerate(records):
+        row = table.rows[0] if index == 0 else table.add_row()
+        row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+        for column, (cell, value, width) in enumerate(zip(row.cells, record, widths)):
+            cell.width = Mm(width)
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+            paragraph = cell.paragraphs[0]
+            paragraph.paragraph_format.space_after = Pt(0)
+            paragraph.paragraph_format.line_spacing = 1.1
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            if column < 2:
+                paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            if column >= 4:
+                paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            run = paragraph.add_run(str(value))
+            shading = OxmlElement("w:shd")
+            shading.set(qn("w:fill"), "244658" if index == 0 else ("EEF3F7" if index % 2 else "FFFFFF"))
+            cell._tc.get_or_add_tcPr().append(shading)
+            if index == 0:
+                run.bold = True
+                run.font.color.rgb = RGBColor(255, 255, 255)
+    footer = section.footer.paragraphs[0]
+    footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    page = OxmlElement("w:fldSimple")
+    page.set(qn("w:instr"), "PAGE")
+    footer._p.append(page)
+    document.core_properties.title = title
+    output = BytesIO()
+    document.save(output)
+    return output.getvalue()
+
+
+def dashboard_data(start=None, end=None):
+    sale_amount = F("quantity") * F("unit_price")
+    sales = SaleProduct.objects.all()
+    orders = Sale.objects.all()
+    if start:
+        sales = sales.filter(sale__sale_date__gte=start)
+        orders = orders.filter(sale_date__gte=start)
+    if end:
+        sales = sales.filter(sale__sale_date__lte=end)
+        orders = orders.filter(sale_date__lte=end)
+    totals = sales.aggregate(revenue=Sum(sale_amount), quantity=Sum("quantity"))
+    revenue = totals["revenue"] or Decimal(0)
+    order_count = orders.count()
+    dates = list(sales.values("sale__sale_date").annotate(total=Sum(sale_amount)).order_by("sale__sale_date"))
+    products = list(sales.values("product_id", "product__name").annotate(
+        total=Sum(sale_amount)).order_by("-total", "product_id")[:5])
+    methods = list(orders.values("payment_method").annotate(total=Count("pk")).order_by("payment_method"))
+    daily_orders = dict(orders.values("sale_date").annotate(total=Count("pk")).values_list("sale_date", "total"))
+    heatmap = []
+    if daily_orders:
+        last_day = max(daily_orders)
+        first_day = max(min(daily_orders), last_day - timedelta(days=48))
+        heatmap.extend([None] * first_day.weekday())
+        maximum = max(daily_orders.values())
+        day = first_day
+        while day <= last_day:
+            count = daily_orders.get(day, 0)
+            heatmap.append({"date": day, "count": count, "level": max(1, round(count * 4 / maximum)) if count else 0})
+            day += timedelta(days=1)
+    stock = list(Product.objects.raw("SELECT product_id, name, stock_quantity FROM stock ORDER BY stock_quantity, product_id LIMIT 10"))
+    maximum_stock = max((row.stock_quantity for row in stock), default=0)
+    stock_rows = []
+    for row in stock:
+        status = "В наличии"
+        tone = "good"
+        if row.stock_quantity <= 0:
+            status, tone = "Нет остатка", "danger"
+        elif row.stock_quantity < 20:
+            status, tone = "Мало", "warning"
+        stock_rows.append({"name": row.name, "quantity": money(row.stock_quantity), "status": status, "tone": tone,
+                           "percent": max(0, float(row.stock_quantity * 100 / maximum_stock)) if maximum_stock > 0 else 0})
+    since = start or min(daily_orders, default=None)
+    until = end or max(daily_orders, default=None)
+    period = f"{since:%d.%m.%Y} — {until:%d.%m.%Y}" if since and until else "За всё время"
+    return {
+        "metrics": {"revenue": money(revenue), "orders": order_count,
+                    "average": money(revenue / order_count if order_count else Decimal(0)),
+                    "quantity": money(totals["quantity"] or Decimal(0))},
+        "dashboard_period": period,
+        "dashboard_updated": timezone.localtime().strftime("%H:%M"),
+        "dashboard_charts": {
+            "revenue": {"labels": [row["sale__sale_date"].strftime("%d.%m") for row in dates],
+                        "values": [float(row["total"]) for row in dates]},
+            "payments": {"labels": [row["payment_method"].capitalize() for row in methods],
+                         "values": [row["total"] for row in methods]},
+            "products": {"labels": [row["product__name"] for row in products],
+                         "values": [float(row["total"]) for row in products]},
+        },
+        "heatmap": heatmap,
+        "payment_methods": [{"name": row["payment_method"].capitalize(), "count": row["total"],
+                             "percent": round(row["total"] * 100 / order_count) if order_count else 0}
+                            for row in methods],
+        "stock": stock_rows,
+    }
+
+
+def in_worker(function, *args):
+    def run():
+        try:
+            return function(*args)
+        finally:
+            connection.close()
+
+    return executor.submit(run).result()

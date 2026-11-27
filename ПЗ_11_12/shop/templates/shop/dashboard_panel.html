@@ -1,0 +1,58 @@
+{% load l10n %}
+<section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
+<div class="dashboard-heading">
+<div><h2 id="dashboard-title">Показатели магазина</h2><p>{{ dashboard_period }}</p></div>
+<span class="updated">Обновлено {{ dashboard_updated }}</span>
+</div>
+<div class="metric-grid">
+<article class="metric"><span>Выручка</span><strong>{{ metrics.revenue }} <small>₽</small></strong></article>
+<article class="metric"><span>Продажи</span><strong>{{ metrics.orders }}</strong></article>
+<article class="metric"><span>Средний чек</span><strong>{{ metrics.average }} <small>₽</small></strong></article>
+<article class="metric"><span>Количество проданного</span><strong>{{ metrics.quantity }}</strong></article>
+</div>
+<div class="dashboard-grid">
+<section class="card revenue-panel" aria-labelledby="revenue-title">
+<h3 id="revenue-title">Динамика выручки</h3>
+{% if dashboard_charts.revenue.labels %}
+<div class="chart-box"><canvas id="revenue-chart" role="img" aria-label="График выручки в рублях по дням выбранного периода"></canvas></div>
+{% else %}<p class="chart-empty">В выбранном периоде продаж нет.</p>{% endif %}
+</section>
+<section class="card payments-panel" aria-labelledby="payments-title">
+<h3 id="payments-title">Способы оплаты</h3>
+{% if metrics.orders %}
+<div class="donut-box"><canvas id="payments-chart" role="img" aria-label="Доли продаж по способам оплаты"></canvas>
+<div class="donut-center"><strong>{{ metrics.orders }}</strong><span>продаж</span></div></div>
+<ul class="payment-legend">{% for method in payment_methods %}
+<li><span class="legend-dot dot-{{ forloop.counter0 }}"></span><span>{{ method.name }}</span><strong>{{ method.percent }}%</strong><span>{{ method.count }}</span></li>
+{% endfor %}</ul>
+{% else %}<p class="chart-empty">В выбранном периоде продаж нет.</p>{% endif %}
+</section>
+<section class="card products-panel" aria-labelledby="products-title">
+<h3 id="products-title">Товары с наибольшей выручкой</h3>
+{% if dashboard_charts.products.labels %}
+<div class="chart-box"><canvas id="products-chart" role="img" aria-label="Пять товаров с наибольшей выручкой в рублях"></canvas></div>
+{% else %}<p class="chart-empty">В выбранном периоде продаж нет.</p>{% endif %}
+</section>
+<section class="card activity-panel" aria-labelledby="activity-title">
+<h3 id="activity-title">Календарь продаж</h3>
+<p class="chart-caption">Число продаж по дням · до 49 последних дней периода</p>
+{% if heatmap %}
+<div class="heatmap" aria-label="Тепловая карта числа продаж">
+<span class="weekday">Пн</span><span class="weekday">Вт</span><span class="weekday">Ср</span><span class="weekday">Чт</span><span class="weekday">Пт</span><span class="weekday">Сб</span><span class="weekday">Вс</span>
+{% for day in heatmap %}
+{% if day %}<span class="heatmap-day level-{{ day.level }}" tabindex="0" title="{{ day.date|date:'d.m.Y' }} · продаж {{ day.count }}" aria-label="{{ day.date|date:'d.m.Y' }} · продаж {{ day.count }}">{{ day.date|date:'d' }}</span>
+{% else %}<span></span>{% endif %}
+{% endfor %}
+</div>
+<div class="heatmap-legend"><span>Меньше</span><i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i><span>Больше</span></div>
+{% else %}<p class="chart-empty">В выбранном периоде продаж нет.</p>{% endif %}
+</section>
+<section class="card stock-panel" aria-labelledby="stock-title">
+<h3 id="stock-title">Контроль остатков</h3>
+<p class="chart-caption">10 товаров с наименьшим остатком на текущий момент</p>
+<div class="table-scroll"><table class="stock-table"><thead><tr><th scope="col">Товар</th><th scope="col">Остаток</th><th scope="col">Статус</th></tr></thead>
+<tbody>{% for item in stock %}<tr><td>{{ item.name }}</td><td><div class="stock-quantity"><span>{{ item.quantity }}</span><div class="stock-track"><span class="stock-fill {{ item.tone }}" style="width:{{ item.percent|unlocalize }}%"></span></div></div></td><td><span class="stock-status {{ item.tone }}">{{ item.status }}</span></td></tr>
+{% empty %}<tr><td colspan="3">Товаров нет.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+</div>
+</section>

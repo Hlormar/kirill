@@ -1,0 +1,245 @@
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, RegexValidator
+from django.db import models
+
+
+class Employee(models.Model):
+    employee_id = models.AutoField(primary_key=True, verbose_name="№")
+    position = models.ForeignKey('PositionRef', models.PROTECT, verbose_name="Должность")
+    surname = models.CharField(max_length=80, verbose_name="Фамилия")
+    first_name = models.CharField(max_length=80, verbose_name="Имя")
+    patronymic = models.CharField(max_length=80, blank=True, null=True, verbose_name="Отчество")
+    inn = models.CharField(unique=True, max_length=12, blank=True, null=True, verbose_name="ИНН", validators=[RegexValidator(r"^(?:[0-9]{10}|[0-9]{12})$", "Введите 10 или 12 цифр.")])
+    phone = models.CharField(max_length=30, blank=True, null=True, verbose_name="Телефон")
+    hire_date = models.DateField(verbose_name="Дата приёма")
+    dismissal_date = models.DateField(blank=True, null=True, verbose_name="Дата увольнения")
+
+    def __str__(self):
+        return f"{self.surname} {self.first_name}"
+
+    def clean(self):
+        if self.dismissal_date and self.hire_date and self.dismissal_date < self.hire_date:
+            raise ValidationError({"dismissal_date": "Дата увольнения предшествует дате приёма."})
+
+    class Meta:
+        verbose_name = 'Сотрудник'
+        verbose_name_plural = 'Сотрудники'
+        ordering = ['pk']
+        managed = False
+        db_table = 'employee'
+
+
+class PositionRef(models.Model):
+    position_id = models.AutoField(primary_key=True, verbose_name="№")
+    name = models.CharField(unique=True, max_length=80, verbose_name="Наименование")
+    salary = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Оклад", validators=[MinValueValidator(Decimal("0"))])
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = 'Должность'
+        verbose_name_plural = 'Должности'
+        ordering = ['pk']
+        managed = False
+        db_table = 'position_ref'
+
+
+class Product(models.Model):
+    product_id = models.AutoField(primary_key=True, verbose_name="№")
+    category = models.ForeignKey('ProductCategory', models.PROTECT, verbose_name="Категория")
+    name = models.CharField(max_length=160, verbose_name="Наименование")
+    price = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Цена", validators=[MinValueValidator(Decimal("0"))])
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = 'Товар'
+        verbose_name_plural = 'Товары'
+        ordering = ['pk']
+        managed = False
+        db_table = 'product'
+        unique_together = (('category', 'name'),)
+
+
+class ProductCategory(models.Model):
+    category_id = models.AutoField(primary_key=True, verbose_name="№")
+    name = models.CharField(unique=True, max_length=100, verbose_name="Наименование")
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = 'Категория'
+        verbose_name_plural = 'Категории'
+        ordering = ['pk']
+        managed = False
+        db_table = 'product_category'
+
+
+class ReturnDoc(models.Model):
+    return_id = models.AutoField(primary_key=True, verbose_name="№")
+    sale = models.ForeignKey('Sale', models.PROTECT, verbose_name="Продажа")
+    employee = models.ForeignKey(Employee, models.PROTECT, verbose_name="Сотрудник")
+    return_date = models.DateField(verbose_name="Дата возврата")
+
+    def __str__(self):
+        return f"Возврат №{self.pk} от {self.return_date:%d.%m.%Y}"
+
+    class Meta:
+        verbose_name = 'Возврат'
+        verbose_name_plural = 'Возвраты'
+        ordering = ['pk']
+        managed = False
+        db_table = 'return_doc'
+
+
+class ReturnProduct(models.Model):
+    record_id = models.AutoField(primary_key=True, verbose_name="№")
+    return_field = models.ForeignKey(ReturnDoc, models.PROTECT, db_column='return_id', verbose_name="Возврат")
+    product = models.ForeignKey(Product, models.PROTECT, verbose_name="Товар")
+    quantity = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Количество", validators=[MinValueValidator(Decimal("0.01"))])
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Цена за единицу", validators=[MinValueValidator(Decimal("0"))])
+
+    def __str__(self):
+        return f"{self.return_field} · {self.product}"
+
+    class Meta:
+        verbose_name = 'Строка возврата'
+        verbose_name_plural = 'Строки возвратов'
+        ordering = ['pk']
+        managed = False
+        db_table = 'return_product'
+        unique_together = (('return_field', 'product'),)
+
+
+class Sale(models.Model):
+    sale_id = models.AutoField(primary_key=True, verbose_name="№")
+    employee = models.ForeignKey(Employee, models.PROTECT, verbose_name="Сотрудник")
+    sale_date = models.DateField(verbose_name="Дата продажи")
+    payment_method = models.CharField(max_length=20, verbose_name="Способ оплаты", choices=[("наличные", "Наличные"), ("безналичные", "Безналичные")])
+    masked_card = models.CharField(max_length=25, blank=True, null=True, verbose_name="Маска карты", validators=[RegexValidator(r"^\*{4} \*{4} \*{4} [0-9]{4}$", "Формат маски: **** **** **** 1234.")])
+
+    def __str__(self):
+        return f"Продажа №{self.pk} от {self.sale_date:%d.%m.%Y}"
+
+    def clean(self):
+        if self.payment_method == "безналичные" and not self.masked_card:
+            raise ValidationError({"masked_card": "Укажите маску карты для безналичной оплаты."})
+        if self.payment_method == "наличные" and self.masked_card:
+            raise ValidationError({"masked_card": "Для наличной оплаты оставьте поле пустым."})
+
+    class Meta:
+        verbose_name = 'Продажа'
+        verbose_name_plural = 'Продажи'
+        ordering = ['pk']
+        managed = False
+        db_table = 'sale'
+
+
+class SaleProduct(models.Model):
+    record_id = models.AutoField(primary_key=True, verbose_name="№")
+    sale = models.ForeignKey(Sale, models.PROTECT, verbose_name="Продажа")
+    product = models.ForeignKey(Product, models.PROTECT, verbose_name="Товар")
+    quantity = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Количество", validators=[MinValueValidator(Decimal("0.01"))])
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Цена за единицу", validators=[MinValueValidator(Decimal("0"))])
+
+    def __str__(self):
+        return f"{self.sale} · {self.product}"
+
+    class Meta:
+        verbose_name = 'Строка продажи'
+        verbose_name_plural = 'Строки продаж'
+        ordering = ['pk']
+        managed = False
+        db_table = 'sale_product'
+        unique_together = (('sale', 'product'),)
+
+
+class Supplier(models.Model):
+    supplier_id = models.AutoField(primary_key=True, verbose_name="№")
+    name = models.CharField(unique=True, max_length=120, verbose_name="Наименование")
+    email = models.EmailField(unique=True, max_length=160, verbose_name="Электронная почта")
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = 'Поставщик'
+        verbose_name_plural = 'Поставщики'
+        ordering = ['pk']
+        managed = False
+        db_table = 'supplier'
+
+
+class Supply(models.Model):
+    supply_id = models.AutoField(primary_key=True, verbose_name="№")
+    supplier = models.ForeignKey(Supplier, models.PROTECT, verbose_name="Поставщик")
+    supply_date = models.DateField(verbose_name="Дата поставки")
+
+    def __str__(self):
+        return f"Поставка №{self.pk} от {self.supply_date:%d.%m.%Y}"
+
+    class Meta:
+        verbose_name = 'Поставка'
+        verbose_name_plural = 'Поставки'
+        ordering = ['pk']
+        managed = False
+        db_table = 'supply'
+
+
+class SupplyProduct(models.Model):
+    record_id = models.AutoField(primary_key=True, verbose_name="№")
+    supply = models.ForeignKey(Supply, models.PROTECT, verbose_name="Поставка")
+    product = models.ForeignKey(Product, models.PROTECT, verbose_name="Товар")
+    quantity = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Количество", validators=[MinValueValidator(Decimal("0.01"))])
+    expiration_date = models.DateField(blank=True, null=True, verbose_name="Срок годности")
+    supplier_price = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Закупочная цена", validators=[MinValueValidator(Decimal("0"))])
+
+    def __str__(self):
+        return f"{self.supply} · {self.product}"
+
+    class Meta:
+        verbose_name = 'Строка поставки'
+        verbose_name_plural = 'Строки поставок'
+        ordering = ['pk']
+        managed = False
+        db_table = 'supply_product'
+
+
+class WriteOff(models.Model):
+    write_off_id = models.AutoField(primary_key=True, verbose_name="№")
+    employee = models.ForeignKey(Employee, models.PROTECT, verbose_name="Сотрудник")
+    reason = models.CharField(max_length=200, verbose_name="Причина")
+    write_off_date = models.DateField(verbose_name="Дата списания")
+
+    def __str__(self):
+        return f"Списание №{self.pk} от {self.write_off_date:%d.%m.%Y}"
+
+    class Meta:
+        verbose_name = 'Списание'
+        verbose_name_plural = 'Списания'
+        ordering = ['pk']
+        managed = False
+        db_table = 'write_off'
+
+
+class WriteOffProduct(models.Model):
+    record_id = models.AutoField(primary_key=True, verbose_name="№")
+    write_off = models.ForeignKey(WriteOff, models.PROTECT, verbose_name="Списание")
+    product = models.ForeignKey(Product, models.PROTECT, verbose_name="Товар")
+    quantity = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Количество", validators=[MinValueValidator(Decimal("0.01"))])
+
+    def __str__(self):
+        return f"{self.write_off} · {self.product}"
+
+    class Meta:
+        verbose_name = 'Строка списания'
+        verbose_name_plural = 'Строки списаний'
+        ordering = ['pk']
+        managed = False
+        db_table = 'write_off_product'
+        unique_together = (('write_off', 'product'),)

@@ -1,0 +1,52 @@
+{% load l10n %}<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Строительный магазин</title>
+<link rel="stylesheet" href="/static/shop/dashboard.css">
+</head>
+<body>
+<header><nav><strong>Строительный магазин</strong><a href="/admin/">Таблицы</a><span>{{ request.user.username }}</span>
+<form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Выйти</button></form></nav></header>
+<main>
+<h1>Отчёты магазина</h1>
+<section class="card export">
+<form method="get" action="{% url 'index' %}">
+<div class="report-controls">
+<fieldset class="report-form">
+<legend>Продажи по товарам</legend>
+{{ period.non_field_errors }}
+<div class="period">
+<label for="{{ period.start.id_for_label }}">{{ period.start.label }} {{ period.start }} {{ period.start.errors }}</label>
+<label for="{{ period.end.id_for_label }}">{{ period.end.label }} {{ period.end }} {{ period.end.errors }}</label>
+</div>
+<button type="submit" formaction="{% url 'report' 'sales' %}">Скачать продажи Word</button>
+</fieldset>
+<fieldset class="report-form">
+<legend>Поставки по поставщикам</legend>
+{{ supplies.non_field_errors }}
+<label for="{{ supplies.supplier.id_for_label }}">{{ supplies.supplier.label }} {{ supplies.supplier }} {{ supplies.supplier.errors }}</label>
+<button type="submit" formaction="{% url 'report' 'supplies' %}">Скачать поставки PDF</button>
+</fieldset>
+<fieldset class="report-form">
+<legend>Дашборд магазина</legend>
+<button type="submit" formaction="{% url 'dashboard' %}#dashboard">Сформировать дашборд</button>
+</fieldset>
+</div>
+<button class="apply-filters" type="submit">Показать данные по выбранным условиям</button>
+</form>
+</section>
+{% if show_dashboard %}
+{% include 'shop/dashboard_panel.html' %}
+{% endif %}
+{% include 'shop/report_preview.html' with preview=sales_preview title='Продажи для отчёта' section_id='sales-data' page_key='sales_page' query=sales_query %}
+{% include 'shop/report_preview.html' with preview=supplies_preview title='Поставки для отчёта' section_id='supplies-data' page_key='supplies_page' query=supplies_query %}
+</main>
+{% if show_dashboard %}
+{{ dashboard_charts|json_script:'dashboard-data' }}
+<script src="/static/shop/vendor/chart.umd.js" defer></script>
+<script src="/static/shop/dashboard.js" defer></script>
+{% endif %}
+</body>
+</html>
