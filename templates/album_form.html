@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}{% if old %}Редактирование{% else %}Новый альбом{% endif %} · Фонотека{% endblock %}
+{% block content %}<a class="back-link" href="{% url 'albums' %}">← В каталог</a><h1>{% if old %}Редактирование альбома{% else %}Новый альбом{% endif %}</h1>
+{% include 'partials/errors.html' %}{% if not form.fields.artist_id.choices %}<div class="notice">Сначала <a href="{% url 'artist_new' %}">добавьте исполнителя</a>.</div>{% endif %}
+<form class="panel edit-form" method="post">{% csrf_token %}{{ form.version }}
+<div class="form-grid">{% include 'partials/field.html' with field=form.title %}{% include 'partials/field.html' with field=form.artist_id %}{% include 'partials/field.html' with field=form.release_date %}{% include 'partials/field.html' with field=form.genres %}{% include 'partials/field.html' with field=form.label %}{% include 'partials/field.html' with field=form.language %}</div>
+{% include 'partials/field.html' with field=form.notes %}
+<div class="section-heading"><h2>Треки</h2><span class="muted">Длительность в формате 3:45</span></div>
+{{ tracks.management_form }}{% if tracks.non_form_errors %}<div class="notice error" role="alert">{{ tracks.non_form_errors }}</div>{% endif %}
+<div id="tracks">{% for track in tracks %}<div class="track-edit"><span class="track-index">{{ forloop.counter }}</span>{% include 'partials/field.html' with field=track.title %}{% include 'partials/field.html' with field=track.duration %}<button class="remove-track secondary" type="button" aria-label="Удалить трек {{ forloop.counter }}">Убрать</button></div>{% endfor %}</div>
+<button class="secondary" type="button" id="add-track">Добавить трек</button>
+<template id="track-template"><div class="track-edit"><span class="track-index"></span>{% include 'partials/field.html' with field=tracks.empty_form.title %}{% include 'partials/field.html' with field=tracks.empty_form.duration %}<button class="remove-track secondary" type="button">Убрать</button></div></template>
+<div class="actions form-actions"><button type="submit" {% if not form.fields.artist_id.choices %}disabled{% endif %}>Сохранить альбом</button><a href="{% url 'albums' %}">Отмена</a></div></form>{% endblock %}

@@ -1,0 +1,1014 @@
+{
+  "artists": [
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc36066"
+      },
+      "name": "ONDA ANDAR",
+      "name_key": "onda andar",
+      "aliases": [
+        "ШИПЫ",
+        "spikes"
+      ],
+      "country": "Россия",
+      "kind": "solo",
+      "start_year": 2019,
+      "genres": [
+        "Клауд-рэп",
+        "Эмбиент",
+        "Вич-хаус"
+      ],
+      "members": [],
+      "bio": "Исполнитель и продюсер из Санкт-Петербурга. Ранее выпускал музыку под псевдонимом ШИПЫ.",
+      "bio_source": "https://podshar.com/artist/shipi",
+      "album_count": 1,
+      "version": 1,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc36068"
+      },
+      "name": "MACAN",
+      "name_key": "macan",
+      "aliases": [
+        "Макан"
+      ],
+      "country": "Россия",
+      "kind": "solo",
+      "start_year": 2018,
+      "genres": [
+        "Хип-хоп",
+        "Рэп"
+      ],
+      "members": [],
+      "bio": "Российский рэп-исполнитель и автор песен.",
+      "bio_source": "https://ru.wikipedia.org/wiki/Macan",
+      "album_count": 1,
+      "version": 1,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc3606a"
+      },
+      "name": "DJ ZUP RAIii",
+      "name_key": "dj zup raiii",
+      "aliases": [
+        "DJ ZUP RAlii",
+        "DJ ZUP RAii",
+        "DJ ZUP RAII"
+      ],
+      "country": "Не указана",
+      "kind": "solo",
+      "start_year": 2024,
+      "genres": [
+        "Электроника",
+        "Танцевальная"
+      ],
+      "members": [],
+      "bio": "Продюсер электронной музыки. Страна не подтверждена; 2024 — год ранних подтверждённых релизов, а не установленная дата начала карьеры.",
+      "bio_source": "https://www.qobuz.com/ie-en/interpreter/dj-zup-ralii/25444452",
+      "album_count": 2,
+      "version": 1,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc3606d"
+      },
+      "name": "Ecco2k",
+      "name_key": "ecco2k",
+      "aliases": [],
+      "country": "Швеция",
+      "kind": "solo",
+      "start_year": 2012,
+      "genres": [
+        "Альтернатива",
+        "Экспериментальная поп-музыка"
+      ],
+      "members": [],
+      "bio": "Шведский музыкант и дизайнер, участник Drain Gang.",
+      "bio_source": "https://iloveoctopus.com/artistes/ecco2k/",
+      "album_count": 1,
+      "version": 1,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc3606f"
+      },
+      "name": "kizaru",
+      "name_key": "kizaru",
+      "aliases": [
+        "Кизару"
+      ],
+      "country": "Испания",
+      "kind": "solo",
+      "start_year": 2009,
+      "genres": [
+        "Хип-хоп",
+        "Трэп"
+      ],
+      "members": [],
+      "bio": "Русскоязычный рэп-исполнитель, живущий в Барселоне.",
+      "bio_source": "https://uznayvse.ru/znamenitosti/biografiya-kizaru.html",
+      "album_count": 1,
+      "version": 1,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc36071"
+      },
+      "name": "королевский XVII",
+      "name_key": "королевский xvii",
+      "aliases": [
+        "королевский17",
+        "королевский 17",
+        "internetdoublex"
+      ],
+      "country": "Россия",
+      "kind": "solo",
+      "start_year": 2021,
+      "genres": [
+        "Хип-хоп",
+        "Трэп"
+      ],
+      "members": [],
+      "bio": "Исполнитель из Волгограда; ранее использовал псевдоним internetdoublex.",
+      "bio_source": "https://podshar.com/artist/korolevskii-xvii",
+      "album_count": 1,
+      "version": 1,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc36073"
+      },
+      "name": "Джон Гарик",
+      "name_key": "джон гарик",
+      "aliases": [
+        "John Garik",
+        "TRXSTR"
+      ],
+      "country": "Россия",
+      "kind": "solo",
+      "start_year": 2008,
+      "genres": [
+        "Хип-хоп",
+        "Рэп"
+      ],
+      "members": [],
+      "bio": "Российский рэп-исполнитель из Воронежа. Также известен как TRXSTR.",
+      "bio_source": "https://ru.wikipedia.org/wiki/Джон_Гарик",
+      "album_count": 1,
+      "version": 1,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc36075"
+      },
+      "name": "CODE80",
+      "name_key": "code80",
+      "aliases": [
+        "CODE10",
+        "CODE80/10",
+        "CODE10/80",
+        "Код80",
+        "Код10"
+      ],
+      "country": "Россия",
+      "kind": "solo",
+      "start_year": 2015,
+      "genres": [
+        "Клауд-рэп",
+        "Эмо-рэп"
+      ],
+      "members": [],
+      "bio": "Рэпер и продюсер из Санкт-Петербурга, ранее выпускавший музыку под именем CODE10.",
+      "bio_source": "https://the-flow.ru/features/legenda-dlya-prosharennyh-code10",
+      "album_count": 1,
+      "version": 1,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      }
+    }
+  ],
+  "albums": [
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc36067"
+      },
+      "title": "KIDSCRY2DAY",
+      "title_key": "kidscry2day",
+      "artist_id": {
+        "$oid": "6b0c08b349b80486abc36066"
+      },
+      "genres": [
+        "Клауд-рэп",
+        "Эмбиент",
+        "Вич-хаус"
+      ],
+      "release": {
+        "date": {
+          "$date": "2026-02-13T00:00:00Z"
+        },
+        "label": "TRV",
+        "language": "Русский, английский"
+      },
+      "tracks": [
+        {
+          "number": 1,
+          "title": "KIDSCRY2DAY",
+          "duration_seconds": 134
+        },
+        {
+          "number": 2,
+          "title": "sleep mode",
+          "duration_seconds": 172
+        },
+        {
+          "number": 3,
+          "title": "herons",
+          "duration_seconds": 160
+        },
+        {
+          "number": 4,
+          "title": "XS",
+          "duration_seconds": 130
+        },
+        {
+          "number": 5,
+          "title": "prop hunt",
+          "duration_seconds": 99
+        },
+        {
+          "number": 6,
+          "title": "under armour",
+          "duration_seconds": 116
+        },
+        {
+          "number": 7,
+          "title": "summer333",
+          "duration_seconds": 110
+        },
+        {
+          "number": 8,
+          "title": "с888он",
+          "duration_seconds": 126
+        },
+        {
+          "number": 9,
+          "title": "de_survivor",
+          "duration_seconds": 196
+        },
+        {
+          "number": 10,
+          "title": "dont wake up =(",
+          "duration_seconds": 142
+        },
+        {
+          "number": 11,
+          "title": "suomi mania",
+          "duration_seconds": 119
+        },
+        {
+          "number": 12,
+          "title": "online pirate station XD",
+          "duration_seconds": 121
+        },
+        {
+          "number": 13,
+          "title": "wata wata",
+          "duration_seconds": 133
+        },
+        {
+          "number": 14,
+          "title": "credits song",
+          "duration_seconds": 137
+        }
+      ],
+      "notes": "",
+      "source_url": "https://music.apple.com/us/album/kidscry2day/1876290614",
+      "source_album_id": "1876290614",
+      "source_track_count": 14,
+      "version": 2,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:22:09.732Z"
+      },
+      "cover_path": "covers/1876290614.jpg",
+      "cover_source_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/13/31/1e/13311edc-8a5f-529d-96c8-d72189af27b8/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc36069"
+      },
+      "title": "2002+18",
+      "title_key": "2002+18",
+      "artist_id": {
+        "$oid": "6b0c08b349b80486abc36068"
+      },
+      "genres": [
+        "Хип-хоп",
+        "Рэп"
+      ],
+      "release": {
+        "date": {
+          "$date": "2021-01-29T00:00:00Z"
+        },
+        "label": "GOLDEN SOUND",
+        "language": "Русский, английский"
+      },
+      "tracks": [
+        {
+          "number": 1,
+          "title": "Интро",
+          "duration_seconds": 57
+        },
+        {
+          "number": 2,
+          "title": "Верь мне",
+          "duration_seconds": 184
+        },
+        {
+          "number": 3,
+          "title": "На моём районе",
+          "duration_seconds": 125
+        },
+        {
+          "number": 4,
+          "title": "Харибо",
+          "duration_seconds": 178
+        },
+        {
+          "number": 5,
+          "title": "Я пытался любить тебя",
+          "duration_seconds": 159
+        },
+        {
+          "number": 6,
+          "title": "Бант",
+          "duration_seconds": 174
+        },
+        {
+          "number": 7,
+          "title": "Slow Mo",
+          "duration_seconds": 163
+        },
+        {
+          "number": 8,
+          "title": "Everyday",
+          "duration_seconds": 189
+        },
+        {
+          "number": 9,
+          "title": "2002+18",
+          "duration_seconds": 171
+        }
+      ],
+      "notes": "",
+      "source_url": "https://music.apple.com/us/album/2002-18/1549534259",
+      "source_album_id": "1549534259",
+      "source_track_count": 9,
+      "version": 2,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:22:09.732Z"
+      },
+      "cover_path": "covers/1549534259.jpg",
+      "cover_source_url": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/64/1f/03/641f0361-0b0d-5deb-a9be-5d047a497eea/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc3606b"
+      },
+      "title": "japanRAIii - EP",
+      "title_key": "japanraiii - ep",
+      "artist_id": {
+        "$oid": "6b0c08b349b80486abc3606a"
+      },
+      "genres": [
+        "Электроника",
+        "Танцевальная"
+      ],
+      "release": {
+        "date": {
+          "$date": "2025-11-28T00:00:00Z"
+        },
+        "label": "DJ ZUP RAlii, under exclusive license to Kurate Music Ltd.",
+        "language": "Русский, английский"
+      },
+      "tracks": [
+        {
+          "number": 1,
+          "title": "japanRAIii",
+          "duration_seconds": 98
+        },
+        {
+          "number": 2,
+          "title": "japanRAIii - slowed",
+          "duration_seconds": 108
+        },
+        {
+          "number": 3,
+          "title": "japanRAIii - super slowed",
+          "duration_seconds": 116
+        },
+        {
+          "number": 4,
+          "title": "japanRAIii - sped up",
+          "duration_seconds": 81
+        }
+      ],
+      "notes": "Мини-альбом (EP), включающий оригинальную композицию и её версии.",
+      "source_url": "https://music.apple.com/us/album/japanraiii-ep/1856030927",
+      "source_album_id": "1856030927",
+      "source_track_count": 4,
+      "version": 2,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:22:09.733Z"
+      },
+      "cover_path": "covers/1856030927.jpg",
+      "cover_source_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/1e/19/88/1e198883-4d9b-cf5b-d0b9-95514c9f30e8/1963624061095_cover.jpg/600x600bb.jpg"
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc3606c"
+      },
+      "title": "muzloRAIii.net - EP",
+      "title_key": "muzloraiii.net - ep",
+      "artist_id": {
+        "$oid": "6b0c08b349b80486abc3606a"
+      },
+      "genres": [
+        "Электроника",
+        "Танцевальная"
+      ],
+      "release": {
+        "date": {
+          "$date": "2025-08-22T00:00:00Z"
+        },
+        "label": "DJ ZUP RAlii, under exclusive license to Kurate Music Ltd.",
+        "language": "Русский, английский"
+      },
+      "tracks": [
+        {
+          "number": 1,
+          "title": "muzloRAIii.net",
+          "duration_seconds": 80
+        },
+        {
+          "number": 2,
+          "title": "muzloRAIii.net - slowed",
+          "duration_seconds": 89
+        },
+        {
+          "number": 3,
+          "title": "muzloRAIii.net - super slowed",
+          "duration_seconds": 95
+        },
+        {
+          "number": 4,
+          "title": "muzloRAIii.net - sped up",
+          "duration_seconds": 67
+        }
+      ],
+      "notes": "Мини-альбом (EP), включающий оригинальную композицию и её версии.",
+      "source_url": "https://music.apple.com/us/album/muzloraiii-net-ep/1834501940",
+      "source_album_id": "1834501940",
+      "source_track_count": 4,
+      "version": 2,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:22:09.733Z"
+      },
+      "cover_path": "covers/1834501940.jpg",
+      "cover_source_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/21/a1/b5/21a1b5d8-f0c9-8312-de95-0791f35ed97a/1963623698971_cover.jpg/600x600bb.jpg"
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc3606e"
+      },
+      "title": "Crest",
+      "title_key": "crest",
+      "artist_id": {
+        "$oid": "6b0c08b349b80486abc3606d"
+      },
+      "genres": [
+        "Альтернатива",
+        "Экспериментальная поп-музыка"
+      ],
+      "release": {
+        "date": {
+          "$date": "2022-03-18T00:00:00Z"
+        },
+        "label": "YEAR0001",
+        "language": "Английский"
+      },
+      "tracks": [
+        {
+          "number": 1,
+          "title": "The Flag Is Raised",
+          "duration_seconds": 179
+        },
+        {
+          "number": 2,
+          "title": "5 Star Crest (4 Vattenrum)",
+          "duration_seconds": 529
+        },
+        {
+          "number": 3,
+          "title": "White Meadow",
+          "duration_seconds": 209
+        },
+        {
+          "number": 4,
+          "title": "Faust",
+          "duration_seconds": 125
+        },
+        {
+          "number": 5,
+          "title": "Yeses (Red Cross)",
+          "duration_seconds": 181
+        },
+        {
+          "number": 6,
+          "title": "Desire Is a Trap",
+          "duration_seconds": 170
+        },
+        {
+          "number": 7,
+          "title": "Chaos Follows",
+          "duration_seconds": 150
+        },
+        {
+          "number": 8,
+          "title": "Girls Just Want to Have Fun",
+          "duration_seconds": 134
+        },
+        {
+          "number": 9,
+          "title": "Heaven Sings",
+          "duration_seconds": 172
+        }
+      ],
+      "notes": "Совместный альбом Bladee и Ecco2k.",
+      "source_url": "https://music.apple.com/us/album/crest/1613300234",
+      "source_album_id": "1613300234",
+      "source_track_count": 9,
+      "version": 2,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:22:09.734Z"
+      },
+      "cover_path": "covers/1613300234.jpg",
+      "cover_source_url": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/2d/66/34/2d663494-1cf5-c0b9-d6f3-7250bf5b56e8/8720693978326.png/600x600bb.jpg"
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc36070"
+      },
+      "title": "Назад в будущее",
+      "title_key": "назад в будущее",
+      "artist_id": {
+        "$oid": "6b0c08b349b80486abc3606f"
+      },
+      "genres": [
+        "Хип-хоп",
+        "Трэп"
+      ],
+      "release": {
+        "date": {
+          "$date": "2018-09-20T00:00:00Z"
+        },
+        "label": "HAUNTED FAMILY",
+        "language": "Русский, английский"
+      },
+      "tracks": [
+        {
+          "number": 2,
+          "title": "Невероятно",
+          "duration_seconds": 183
+        },
+        {
+          "number": 4,
+          "title": "Слишком реальный для этого",
+          "duration_seconds": 275
+        },
+        {
+          "number": 5,
+          "title": "Только взгляни",
+          "duration_seconds": 235
+        },
+        {
+          "number": 6,
+          "title": "Не беспокой (feat. Смоки Мо)",
+          "duration_seconds": 170
+        },
+        {
+          "number": 7,
+          "title": "HF",
+          "duration_seconds": 185
+        },
+        {
+          "number": 8,
+          "title": "Остаться настоящим",
+          "duration_seconds": 200
+        },
+        {
+          "number": 9,
+          "title": "Ballin",
+          "duration_seconds": 194
+        },
+        {
+          "number": 10,
+          "title": "Ребенок 90-х",
+          "duration_seconds": 177
+        },
+        {
+          "number": 11,
+          "title": "Долгий путь",
+          "duration_seconds": 204
+        }
+      ],
+      "notes": "В каталоге приведены 9 из 11 треков. Количество треков и продолжительность относятся к этому отбору. Названия с ненормативной лексикой и неоднозначными отсылками исключены.",
+      "source_url": "https://music.apple.com/us/album/%D0%BD%D0%B0%D0%B7%D0%B0%D0%B4-%D0%B2-%D0%B1%D1%83%D0%B4%D1%83%D1%89%D0%B5%D0%B5/1650420518",
+      "source_album_id": "1650420518",
+      "source_track_count": 11,
+      "version": 2,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:22:09.734Z"
+      },
+      "cover_path": "covers/1650420518.jpg",
+      "cover_source_url": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/2c/44/b1/2c44b111-0745-55a1-e12e-21d826cfb604/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc36072"
+      },
+      "title": "CRISIS MANAGEMENT",
+      "title_key": "crisis management",
+      "artist_id": {
+        "$oid": "6b0c08b349b80486abc36071"
+      },
+      "genres": [
+        "Хип-хоп",
+        "Трэп"
+      ],
+      "release": {
+        "date": {
+          "$date": "2026-09-25T00:00:00Z"
+        },
+        "label": "TRV",
+        "language": "Русский, английский"
+      },
+      "tracks": [
+        {
+          "number": 1,
+          "title": "crisis management",
+          "duration_seconds": 116
+        },
+        {
+          "number": 2,
+          "title": "growth correction",
+          "duration_seconds": 106
+        },
+        {
+          "number": 3,
+          "title": "leverage 100x",
+          "duration_seconds": 126
+        },
+        {
+          "number": 4,
+          "title": "de facto",
+          "duration_seconds": 45
+        },
+        {
+          "number": 5,
+          "title": "de jure",
+          "duration_seconds": 113
+        },
+        {
+          "number": 6,
+          "title": "market deathmatch",
+          "duration_seconds": 114
+        },
+        {
+          "number": 7,
+          "title": "sv moscow (remake)",
+          "duration_seconds": 143
+        },
+        {
+          "number": 8,
+          "title": "sub rosa",
+          "duration_seconds": 116
+        },
+        {
+          "number": 9,
+          "title": "vivre sa vie",
+          "duration_seconds": 96
+        },
+        {
+          "number": 10,
+          "title": "charles de gaulle",
+          "duration_seconds": 107
+        }
+      ],
+      "notes": "",
+      "source_url": "https://music.apple.com/us/album/crisis-management/6814947083",
+      "source_album_id": "6814947083",
+      "source_track_count": 10,
+      "version": 2,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:22:09.734Z"
+      },
+      "cover_path": "covers/6814947083.jpg",
+      "cover_source_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/80/62/f3/8062f3e7-1888-fb87-b994-8888d76505b9/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc36074"
+      },
+      "title": "Классика",
+      "title_key": "классика",
+      "artist_id": {
+        "$oid": "6b0c08b349b80486abc36073"
+      },
+      "genres": [
+        "Хип-хоп",
+        "Рэп"
+      ],
+      "release": {
+        "date": {
+          "$date": "2024-11-29T00:00:00Z"
+        },
+        "label": "HOOD MONEY",
+        "language": "Русский, английский"
+      },
+      "tracks": [
+        {
+          "number": 1,
+          "title": "Биография",
+          "duration_seconds": 100
+        },
+        {
+          "number": 2,
+          "title": "Классика",
+          "duration_seconds": 139
+        },
+        {
+          "number": 3,
+          "title": "Дружба",
+          "duration_seconds": 146
+        },
+        {
+          "number": 4,
+          "title": "Монк",
+          "duration_seconds": 157
+        },
+        {
+          "number": 5,
+          "title": "Детская 19",
+          "duration_seconds": 100
+        },
+        {
+          "number": 6,
+          "title": "Три года назад",
+          "duration_seconds": 142
+        },
+        {
+          "number": 8,
+          "title": "Медленные деньги",
+          "duration_seconds": 113
+        },
+        {
+          "number": 10,
+          "title": "473",
+          "duration_seconds": 113
+        },
+        {
+          "number": 11,
+          "title": "Г.а.р.и.к",
+          "duration_seconds": 114
+        },
+        {
+          "number": 13,
+          "title": "Тнт",
+          "duration_seconds": 144
+        }
+      ],
+      "notes": "В каталоге приведены 10 из 14 треков. Количество треков и продолжительность относятся к этому отбору. Названия с ненормативной лексикой и неоднозначными отсылками исключены.",
+      "source_url": "https://music.apple.com/us/album/%D0%BA%D0%BB%D0%B0%D1%81%D1%81%D0%B8%D0%BA%D0%B0/1780982844",
+      "source_album_id": "1780982844",
+      "source_track_count": 14,
+      "version": 2,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:22:09.735Z"
+      },
+      "cover_path": "covers/1780982844.jpg",
+      "cover_source_url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/3c/17/c8/3c17c814-5ef3-a267-d084-e8b06ce0f9c1/cover.png/600x600bb.jpg"
+    },
+    {
+      "_id": {
+        "$oid": "6b0c08b349b80486abc36076"
+      },
+      "title": "GLATT",
+      "title_key": "glatt",
+      "artist_id": {
+        "$oid": "6b0c08b349b80486abc36075"
+      },
+      "genres": [
+        "Клауд-рэп",
+        "Эмо-рэп"
+      ],
+      "release": {
+        "date": {
+          "$date": "2025-09-23T00:00:00Z"
+        },
+        "label": "Bloodystar Company",
+        "language": "Русский, английский"
+      },
+      "tracks": [
+        {
+          "number": 1,
+          "title": "47",
+          "duration_seconds": 123
+        },
+        {
+          "number": 2,
+          "title": "Feel u baby",
+          "duration_seconds": 120
+        },
+        {
+          "number": 3,
+          "title": "Ты знала",
+          "duration_seconds": 110
+        },
+        {
+          "number": 4,
+          "title": "Glattstyle 1",
+          "duration_seconds": 89
+        },
+        {
+          "number": 5,
+          "title": "Idol",
+          "duration_seconds": 147
+        },
+        {
+          "number": 6,
+          "title": "Sorry",
+          "duration_seconds": 114
+        },
+        {
+          "number": 7,
+          "title": "Blue",
+          "duration_seconds": 136
+        },
+        {
+          "number": 8,
+          "title": "Heal",
+          "duration_seconds": 111
+        },
+        {
+          "number": 9,
+          "title": "Снова",
+          "duration_seconds": 99
+        },
+        {
+          "number": 10,
+          "title": "JK",
+          "duration_seconds": 140
+        },
+        {
+          "number": 11,
+          "title": "Никогда не плачь (feat. KUDOKUSHI)",
+          "duration_seconds": 93
+        },
+        {
+          "number": 12,
+          "title": "Ночью",
+          "duration_seconds": 82
+        },
+        {
+          "number": 13,
+          "title": "Случается",
+          "duration_seconds": 116
+        },
+        {
+          "number": 14,
+          "title": "Neon Genesis",
+          "duration_seconds": 102
+        },
+        {
+          "number": 15,
+          "title": "Сумасшедший",
+          "duration_seconds": 122
+        },
+        {
+          "number": 16,
+          "title": "Sasha RIP",
+          "duration_seconds": 103
+        },
+        {
+          "number": 17,
+          "title": "SRT",
+          "duration_seconds": 118
+        },
+        {
+          "number": 18,
+          "title": "Stay",
+          "duration_seconds": 109
+        },
+        {
+          "number": 19,
+          "title": "YSL",
+          "duration_seconds": 144
+        },
+        {
+          "number": 20,
+          "title": "Нет чувств",
+          "duration_seconds": 125
+        },
+        {
+          "number": 22,
+          "title": "Gott ist",
+          "duration_seconds": 97
+        }
+      ],
+      "notes": "В каталоге приведены 21 из 22 треков. Количество треков и продолжительность относятся к этому отбору. Названия с ненормативной лексикой и неоднозначными отсылками исключены.",
+      "source_url": "https://music.apple.com/us/album/glatt/1850706939",
+      "source_album_id": "1850706939",
+      "source_track_count": 22,
+      "version": 2,
+      "created_at": {
+        "$date": "2026-11-29T11:12:51.627Z"
+      },
+      "updated_at": {
+        "$date": "2026-11-29T11:22:09.735Z"
+      },
+      "cover_path": "covers/1850706939.jpg",
+      "cover_source_url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/5f/ee/11/5fee1122-a16d-83b8-7188-d4b9af13951b/5016122614358.png/600x600bb.jpg"
+    }
+  ]
+}
