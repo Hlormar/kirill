@@ -9,6 +9,5 @@ __pycache__/
 *.docx
 *.pdf
 Отчёты/
-README.md
 pgdata/
 pg-password
