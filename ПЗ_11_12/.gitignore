@@ -1,10 +1,13 @@
-.env
-.venv/
+.venv*/
 venv/
+.runtime/
 __pycache__/
 *.py[cod]
+.env
 *.log
 *.zip
+*.docx
+*.pdf
 Отчёты/
 README.md
 pgdata/

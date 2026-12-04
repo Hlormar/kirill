@@ -1,7 +1,21 @@
 import os
 import secrets
+from pathlib import Path
 
-SECRET_KEY = os.environ.get("SHOP_SECRET_KEY") or secrets.token_urlsafe(48)
+from local_database import read_config, password
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+RUNTIME_DIR = BASE_DIR / '.runtime'
+RUNTIME_DIR.mkdir(exist_ok=True)
+secret_file = RUNTIME_DIR / 'django-secret'
+if not secret_file.exists():
+    try:
+        with secret_file.open('x', encoding='ascii') as stream:
+            stream.write(secrets.token_urlsafe(48))
+    except FileExistsError:
+        pass
+
+SECRET_KEY = os.environ.get("SHOP_SECRET_KEY") or secret_file.read_text(encoding='ascii')
 DEBUG = False
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", "testserver"]
 ROOT_URLCONF = "store.urls"
@@ -36,6 +50,12 @@ DATABASES = {"default": {
     "HOST": os.getenv("PGHOST", "127.0.0.1"),
     "PORT": os.getenv("PGPORT", "55432"),
 }}
+local_database = read_config()
+if local_database and os.environ.get('SHOP_USE_EXTERNAL_DB') != '1':
+    DATABASES['default'].update({
+        'NAME': local_database['database'], 'USER': local_database['user'], 'PASSWORD': password(),
+        'HOST': local_database['host'], 'PORT': str(local_database['port']),
+    })
 LANGUAGE_CODE = "ru"
 TIME_ZONE = "Asia/Yekaterinburg"
 USE_TZ = True
