@@ -1,3 +1,4 @@
+# создание пользователей и прав
 import os
 
 from django.contrib.auth.models import Group, Permission, User

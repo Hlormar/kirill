@@ -1,3 +1,4 @@
+# настройки проекта и базы
 import os
 import secrets
 from pathlib import Path

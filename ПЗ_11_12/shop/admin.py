@@ -1,3 +1,4 @@
+# формы таблиц и фильтры
 from django.contrib import admin
 
 from . import models

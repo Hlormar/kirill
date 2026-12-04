@@ -1,3 +1,4 @@
+-- структура базы данных
 --
 -- PostgreSQL database dump
 --

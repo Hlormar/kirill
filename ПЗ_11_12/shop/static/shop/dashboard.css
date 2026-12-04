@@ -1,3 +1,4 @@
+/* оформление страниц */
 * { box-sizing: border-box; }
 :root { color-scheme: light; font-family: Inter, system-ui, sans-serif; color: #182922; background: #f2f5f2; }
 body { margin: 0; }

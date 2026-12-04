@@ -1,3 +1,4 @@
+# выборки отчёты и расчёты
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal

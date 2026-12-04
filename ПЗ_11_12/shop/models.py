@@ -1,3 +1,4 @@
+# таблицы связи и проверки
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError

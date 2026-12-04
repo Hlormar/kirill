@@ -1,3 +1,4 @@
+# подготовка базы и аккаунтов
 """Create the database, load the bundled SQL and configure Django accounts."""
 import argparse
 import os

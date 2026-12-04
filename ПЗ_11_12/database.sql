@@ -1,3 +1,4 @@
+-- создание и заполнение базы
 --
 -- PostgreSQL database dump
 --

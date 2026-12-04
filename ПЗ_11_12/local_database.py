@@ -1,3 +1,4 @@
+# управление локальной базой
 """Local PostgreSQL instance owned by this copy of the teaching project."""
 import json
 import os

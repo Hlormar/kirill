@@ -1,3 +1,4 @@
+-- начальные данные магазина
 --
 -- PostgreSQL database dump
 --

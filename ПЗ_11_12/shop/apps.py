@@ -1,3 +1,4 @@
+# настройка приложения магазина
 from django.apps import AppConfig
 
 class ShopConfig(AppConfig):

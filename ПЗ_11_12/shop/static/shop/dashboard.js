@@ -1,3 +1,4 @@
+// построение диаграмм
 (() => {
     const node = document.getElementById("dashboard-data");
     if (!node) return;

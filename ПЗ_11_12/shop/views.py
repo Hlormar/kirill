@@ -1,3 +1,4 @@
+# обработка запросов пользователя
 from django import forms
 from django.contrib.auth.decorators import permission_required
 from django.http import Http404, HttpResponse

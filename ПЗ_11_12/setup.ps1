@@ -1,3 +1,4 @@
+# установка и подготовка проекта
 param([string]$PostgresBin = '')
 
 $ErrorActionPreference = 'Stop'
