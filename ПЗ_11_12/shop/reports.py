@@ -8,7 +8,7 @@ from pathlib import Path
 
 from django.core.paginator import Paginator
 from django.db import connection
-from django.db.models import Count, F, Sum
+from django.db.models import Count, F, Max, Min, Sum
 from django.utils import timezone
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -17,7 +17,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer, TableStyle
 
-from .models import Product, Sale, SaleProduct, Supplier, SupplyProduct
+from .models import Product, Sale, SaleProduct, SupplyProduct
 
 # Отдельный поток владеет подключением и формирует готовый результат.
 executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="shop-report")
@@ -26,7 +26,7 @@ pdfmetrics.registerFont(TTFont("Report", str(FONT_DIR / "DejaVuSans.ttf")))
 
 REPORTS = {
     "sales": ("Продажи по товарам", ("Продажа", "Дата", "Сотрудник", "Товар", "Кол-во", "Цена, ₽", "Сумма, ₽")),
-    "supplies": ("Поставки по поставщикам", ("Поставка", "Дата", "Поставщик", "Товар", "Кол-во", "Цена, ₽", "Сумма, ₽")),
+    "supplies": ("Поставки по сумме документа", ("Поставка", "Дата", "Поставщик", "Товар", "Кол-во", "Цена, ₽", "Сумма, ₽")),
 }
 
 
@@ -34,15 +34,22 @@ def money(value):
     return f"{value:,.2f}".replace(",", " ").replace(".", ",")
 
 
-def rows_for(kind, start=None, end=None, supplier_id=None):
+def rows_for(kind, start=None, end=None, min_total=None, max_total=None):
     if kind == "sales":
         qs = SaleProduct.objects.select_related("sale__employee", "product")
         date_field = "sale__sale_date"
     else:
         qs = SupplyProduct.objects.select_related("supply__supplier", "product")
         date_field = "supply__supply_date"
-        if supplier_id is not None:
-            qs = qs.filter(supply__supplier_id=supplier_id)
+        if min_total is not None or max_total is not None:
+            # Отбор по сумме всего документа, включая все его товарные строки.
+            supplies = SupplyProduct.objects.values("supply_id").annotate(
+                total=Sum(F("quantity") * F("supplier_price")))
+            if min_total is not None:
+                supplies = supplies.filter(total__gte=min_total)
+            if max_total is not None:
+                supplies = supplies.filter(total__lte=max_total)
+            qs = qs.filter(supply_id__in=supplies.values("supply_id"))
     if start:
         qs = qs.filter(**{date_field + "__gte": start})
     if end:
@@ -74,9 +81,9 @@ def preview_data(filters, sales_page=None, supplies_page=None):
     return previews
 
 
-def make_pdf(kind, start=None, end=None, supplier_id=None):
+def make_pdf(kind, start=None, end=None, min_total=None, max_total=None):
     title, headers = REPORTS[kind]
-    rows = list(rows_for(kind, start, end, supplier_id))
+    rows = list(rows_for(kind, start, end, min_total, max_total))
     total = sum((row[-1] for row in rows), Decimal(0))
     body = ParagraphStyle("body", fontName="Report", fontSize=9, leading=13)
     heading = ParagraphStyle("title", fontName="Report", fontSize=20, leading=25)
@@ -100,8 +107,9 @@ def make_pdf(kind, start=None, end=None, supplier_id=None):
     until = end.strftime("%d.%m.%Y") if end else "последняя дата"
     criteria = f"Период: {since} — {until}."
     if kind == "supplies":
-        supplier = Supplier.objects.get(pk=supplier_id).name if supplier_id is not None else "Все поставщики"
-        criteria = f"Поставщик: {escape(supplier)}."
+        minimum = money(min_total) if min_total is not None else "0,00"
+        maximum = money(max_total) + " ₽" if max_total is not None else "без ограничения"
+        criteria = f"Сумма поставки: от {minimum} ₽ до {maximum}. Все поставщики."
         if start or end:
             criteria += f" Период: {since} — {until}."
     output = BytesIO()
@@ -120,7 +128,7 @@ def make_pdf(kind, start=None, end=None, supplier_id=None):
     return output.getvalue()
 
 
-def make_docx(kind, start=None, end=None, supplier_id=None):
+def make_docx(kind, start=None, end=None):
     from docx import Document
     from docx.enum.section import WD_ORIENT
     from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
@@ -130,7 +138,7 @@ def make_docx(kind, start=None, end=None, supplier_id=None):
     from docx.shared import Mm, Pt, RGBColor
 
     title, headers = REPORTS[kind]
-    rows = list(rows_for(kind, start, end, supplier_id))
+    rows = list(rows_for(kind, start, end))
     total = sum((row[-1] for row in rows), Decimal(0))
     document = Document()
     for border in document.styles.element.xpath(".//w:pBdr"):
@@ -212,10 +220,18 @@ def make_docx(kind, start=None, end=None, supplier_id=None):
     return output.getvalue()
 
 
-def dashboard_data(start=None, end=None):
+def dashboard_bounds():
+    bounds = Sale.objects.aggregate(start=Min("sale_date"), end=Max("sale_date"))
+    return {**bounds, "payment_method": ""}
+
+
+def dashboard_data(start=None, end=None, payment_method=None):
     sale_amount = F("quantity") * F("unit_price")
     sales = SaleProduct.objects.all()
     orders = Sale.objects.all()
+    if payment_method:
+        sales = sales.filter(sale__payment_method=payment_method)
+        orders = orders.filter(payment_method=payment_method)
     if start:
         sales = sales.filter(sale__sale_date__gte=start)
         orders = orders.filter(sale_date__gte=start)
@@ -278,10 +294,10 @@ def dashboard_data(start=None, end=None):
     }
 
 
-def in_worker(function, *args):
+def in_worker(function, *args, **kwargs):
     def run():
         try:
-            return function(*args)
+            return function(*args, **kwargs)
         finally:
             connection.close()
 

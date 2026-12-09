@@ -27,7 +27,7 @@ def prepare(postgres_bin=None):
         raise RuntimeError('База содержит только часть предметных таблиц. Автоматическое удаление данных не выполняется.')
     environment = os.environ.copy()
     for key in list(environment):
-        if key.startswith('PG') or key in ['LAB_ADMIN_PASSWORD', 'LAB_READER_PASSWORD', 'SHOP_USE_EXTERNAL_DB']:
+        if key.startswith('PG') or key in ['LAB_ADMIN_PASSWORD', 'LAB_READER_PASSWORD', 'LAB_EMPLOYEE_PASSWORD', 'SHOP_USE_EXTERNAL_DB']:
             environment.pop(key)
     environment.update(PGHOST=config['host'], PGPORT=str(config['port']), PGDATABASE=config['database'],
                        PGUSER=config['user'], PGPASSWORD=options['password'], PYTHONUTF8='1', PYTHONIOENCODING='utf-8')
@@ -44,7 +44,7 @@ def prepare(postgres_bin=None):
         counts = {table: connection.execute(sql.SQL('SELECT count(*) FROM {}').format(sql.Identifier(table))).fetchone()[0]
                   for table in TABLES}
     print(f'Готово: {len(counts)} предметных таблиц, {sum(counts.values())} записей.', flush=True)
-    print('Аккаунты lab_admin и lab_reader созданы. Пароли указаны в shop/management/commands/demo_users.py.', flush=True)
+    print('Аккаунты lab_admin, lab_reader и lab_employee созданы. Пароли указаны в shop/management/commands/demo_users.py.', flush=True)
 
 
 if __name__ == '__main__':

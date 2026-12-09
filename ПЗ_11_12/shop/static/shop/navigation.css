@@ -1,0 +1,21 @@
+/* единое меню магазина */
+.site-header, #header.site-header { background: #183b31; color: #fff; padding: 0; height: 52px; display: block; }
+.site-header .site-nav { width: calc(100% - 32px); height: 52px; margin: 0 auto; display: flex; align-items: center; gap: 18px; font: 13px/1.2 Inter, system-ui, sans-serif; }
+.site-header .brand { margin-right: auto; font-weight: 700; text-decoration: none; white-space: nowrap; color: #fff; }
+.site-header .nav-disclosure { position: relative; flex: 0 0 auto; }
+.site-header .nav-disclosure summary { display: none; }
+.site-header .app-menu { display: flex; align-items: center; gap: 4px; padding: 0; margin: 0; }
+.site-header .app-menu a { display: block; padding: 8px 11px; border: 1px solid transparent; border-radius: 6px; color: #e2eee7; text-decoration: none; white-space: nowrap; }
+.site-header .app-menu a:hover { background: #ffffff12; color: #fff; }
+.site-header .app-menu a[aria-current="page"] { background: #ffffff1f; border-color: #90b4a1; color: #fff; font-weight: 600; }
+.site-header .username { color: #d3e2d9; font-size: 12px; }
+.site-header .nav-logout { display: block; margin: 0; padding: 0; }
+.site-header .nav-logout button { font: inherit; color: #fff; background: transparent; border: 1px solid #9cb9ab; border-radius: 6px; min-height: 30px; height: 30px; padding: 4px 10px; cursor: pointer; }
+.site-header .nav-logout button:hover { background: #ffffff12; }
+.site-header a:focus-visible, .site-header button:focus-visible, .site-header summary:focus-visible { outline: 3px solid #d5a83e; outline-offset: 2px; }
+@media (max-width: 700px) {
+ .site-header .site-nav { gap: 12px; font-size: 12px; }
+ .site-header .username { display: none; }
+ .site-header .nav-disclosure summary { display: list-item; padding: 7px 10px; border: 1px solid #90b4a1; border-radius: 6px; cursor: pointer; color: #fff; }
+ .site-header .app-menu { position: absolute; z-index: 100; top: calc(100% + 10px); right: 0; width: 185px; flex-direction: column; align-items: stretch; gap: 4px; background: #183b31; padding: 8px; border: 1px solid #90b4a1; border-radius: 8px; box-shadow: 0 8px 24px #0003; }
+}

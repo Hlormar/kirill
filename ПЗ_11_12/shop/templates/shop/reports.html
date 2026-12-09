@@ -1,0 +1,39 @@
+{# фильтры и предпросмотр отчётов #}
+{% extends 'shop/base.html' %}
+{% block title %}Отчёты магазина{% endblock %}
+{% block content %}
+<h1>Отчёты магазина</h1>
+<section class="card export" aria-label="Формирование отчётов">
+<div class="report-controls">
+<form class="report-form" method="get" action="{% url 'report' 'sales' %}" data-preview-target="sales-data">
+<h2>Продажи по товарам</h2>
+<div class="period">
+<label for="{{ period.start.id_for_label }}">{{ period.start.label }}{{ period.start }}{{ period.start.errors }}</label>
+<label for="{{ period.end.id_for_label }}">{{ period.end.label }}{{ period.end }}{{ period.end.errors }}</label>
+</div>
+{{ period.non_field_errors }}
+<div class="report-actions">
+<button type="submit">Скачать продажи Word</button>
+<button class="secondary" type="submit" formaction="{% url 'preview' 'sales' %}" data-preview>Показать предпросмотр</button>
+</div>
+</form>
+<form class="report-form" method="get" action="{% url 'report' 'supplies' %}" data-preview-target="supplies-data">
+<h2>Поставки по сумме документа</h2>
+<div class="period">
+<label for="{{ supplies.min_total.id_for_label }}">{{ supplies.min_total.label }}{{ supplies.min_total }}{{ supplies.min_total.errors }}</label>
+<label for="{{ supplies.max_total.id_for_label }}">{{ supplies.max_total.label }}{{ supplies.max_total }}{{ supplies.max_total.errors }}</label>
+</div>
+{{ supplies.non_field_errors }}
+<p class="field-hint">Отбор по общей сумме документа поставки.</p>
+<div class="report-actions">
+<button type="submit">Скачать поставки PDF</button>
+<button class="secondary" type="submit" formaction="{% url 'preview' 'supplies' %}" data-preview>Показать предпросмотр</button>
+</div>
+</form>
+</div>
+</section>
+<p class="preview-status" role="status" aria-live="polite"></p>
+{% include 'shop/report_preview.html' with data=sales_context %}
+{% include 'shop/report_preview.html' with data=supplies_context %}
+{% endblock %}
+{% block scripts %}<script src="/static/shop/reports.js?v=20261204-dashboard3" defer></script>{% endblock %}

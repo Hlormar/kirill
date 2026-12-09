@@ -1,53 +1,23 @@
-{# главная страница отчётов #}
-{% load l10n %}<!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Строительный магазин</title>
-<link rel="stylesheet" href="/static/shop/dashboard.css">
-</head>
-<body>
-<header><nav><strong>Строительный магазин</strong><a href="/admin/">Таблицы</a><span>{{ request.user.username }}</span>
-<form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Выйти</button></form></nav></header>
-<main>
-<h1>Отчёты магазина</h1>
-<section class="card export">
-<form method="get" action="{% url 'index' %}">
-<div class="report-controls">
-<fieldset class="report-form">
-<legend>Продажи по товарам</legend>
-{{ period.non_field_errors }}
-<div class="period">
-<label for="{{ period.start.id_for_label }}">{{ period.start.label }} {{ period.start }} {{ period.start.errors }}</label>
-<label for="{{ period.end.id_for_label }}">{{ period.end.label }} {{ period.end }} {{ period.end.errors }}</label>
-</div>
-<button type="submit" formaction="{% url 'report' 'sales' %}">Скачать продажи Word</button>
-</fieldset>
-<fieldset class="report-form">
-<legend>Поставки по поставщикам</legend>
-{{ supplies.non_field_errors }}
-<label for="{{ supplies.supplier.id_for_label }}">{{ supplies.supplier.label }} {{ supplies.supplier }} {{ supplies.supplier.errors }}</label>
-<button type="submit" formaction="{% url 'report' 'supplies' %}">Скачать поставки PDF</button>
-</fieldset>
-<fieldset class="report-form">
-<legend>Дашборд магазина</legend>
-<button type="submit" formaction="{% url 'dashboard' %}#dashboard">Сформировать дашборд</button>
-</fieldset>
-</div>
-<button class="apply-filters" type="submit">Показать данные по выбранным условиям</button>
-</form>
-</section>
-{% if show_dashboard %}
-{% include 'shop/dashboard_panel.html' %}
-{% endif %}
-{% include 'shop/report_preview.html' with preview=sales_preview title='Продажи для отчёта' section_id='sales-data' page_key='sales_page' query=sales_query %}
-{% include 'shop/report_preview.html' with preview=supplies_preview title='Поставки для отчёта' section_id='supplies-data' page_key='supplies_page' query=supplies_query %}
-</main>
-{% if show_dashboard %}
-{{ dashboard_charts|json_script:'dashboard-data' }}
-<script src="/static/shop/vendor/chart.umd.js" defer></script>
-<script src="/static/shop/dashboard.js" defer></script>
-{% endif %}
-</body>
-</html>
+{# статистика на одном экране #}
+{% extends 'shop/base.html' %}
+{% block title %}Статистика магазина{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+{% block main_class %}dashboard-shell{% endblock %}
+{% block content %}
+<div class="dashboard-toolbar"><div><h1>Статистика магазина</h1><p>{% if data_valid %}{{ dashboard_period }} · {{ payment_label }}{% else %}Исправьте фильтры статистики{% endif %}</p></div><div class="statistics-actions">{% if data_valid %}<span class="updated">Обновлено {{ dashboard_updated }}</span><a class="button" href="{{ statistics_export_url }}" aria-label="Скачать статистику в PDF">Экспорт PDF</a>{% endif %}</div></div>
+<details class="filters-disclosure" open {% if not data_valid %}data-has-errors{% endif %}>
+<summary>Фильтры статистики</summary>
+<form class="dashboard-filters card" method="get" action="{% url 'dashboard' %}" aria-label="Фильтры статистики">
+<label for="{{ dashboard_form.start.id_for_label }}">Период с{{ dashboard_form.start }}{{ dashboard_form.start.errors }}</label>
+<label for="{{ dashboard_form.end.id_for_label }}">По{{ dashboard_form.end }}{{ dashboard_form.end.errors }}</label>
+<label for="{{ dashboard_form.payment_method.id_for_label }}">{{ dashboard_form.payment_method.label }}{{ dashboard_form.payment_method }}{{ dashboard_form.payment_method.errors }}</label>
+<div class="filter-actions"><button type="submit">Применить</button><a href="{% url 'dashboard' %}">Сбросить</a></div>
+{{ dashboard_form.non_field_errors }}
+</form></details>
+{% if data_valid %}{% include 'shop/dashboard_panel.html' %}
+{% else %}<section class="card dashboard-error"><h2>Не удалось применить фильтры</h2><p>Проверьте даты и способ оплаты, затем нажмите «Применить».</p></section>{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if data_valid %}{{ dashboard_charts|json_script:'dashboard-data' }}<script src="/static/shop/vendor/chart.umd.js" defer></script>{% endif %}
+<script src="/static/shop/dashboard.js?v=20261204-dashboard3" defer></script>
+{% endblock %}

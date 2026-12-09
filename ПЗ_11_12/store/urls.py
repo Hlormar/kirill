@@ -12,6 +12,8 @@ admin.site.site_url = "/"
 urlpatterns = [
     path("", views.index, name="index"),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path("dashboard/export/", views.dashboard_export, name="dashboard_export"),
+    path("preview/<str:kind>/", views.preview, name="preview"),
     path("reports/<str:kind>/", views.report, name="report"),
     path("admin/", admin.site.urls),
     # Статические файлы для демонстрации на локальном сервере.

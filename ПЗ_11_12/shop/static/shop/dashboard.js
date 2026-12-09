@@ -1,3 +1,66 @@
+// переключение панелей и фильтров
+(() => {
+    const compact = window.matchMedia('(max-width: 1100px), (max-height: 650px)');
+    const disclosure = document.querySelector('.filters-disclosure');
+    const tabs = Array.from(document.querySelectorAll('[data-panel]'));
+    const panels = Array.from(document.querySelectorAll('.dashboard-grid > .card'));
+    function selectPanel(id, focus = false) {
+        tabs.forEach(tab => {
+            const selected = tab.dataset.panel === id;
+            tab.setAttribute('aria-selected', String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && focus) tab.focus();
+        });
+        panels.forEach(panel => {
+            const selected = panel.id === id;
+            panel.classList.toggle('is-active', selected);
+            if (compact.matches) panel.setAttribute('aria-hidden', String(!selected));
+            else panel.removeAttribute('aria-hidden');
+        });
+        requestAnimationFrame(showStock);
+    }
+    function layout() {
+        if (disclosure) disclosure.open = !compact.matches || disclosure.hasAttribute('data-has-errors');
+        selectPanel(tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.dataset.panel || 'revenue-panel');
+    }
+    tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => selectPanel(tab.dataset.panel));
+        tab.addEventListener('keydown', event => {
+            let index;
+            if (event.key === 'ArrowRight') index = (i + 1) % tabs.length;
+            if (event.key === 'ArrowLeft') index = (i + tabs.length - 1) % tabs.length;
+            if (event.key === 'Home') index = 0;
+            if (event.key === 'End') index = tabs.length - 1;
+            if (index !== undefined) { event.preventDefault(); selectPanel(tabs[index].dataset.panel, true); }
+        });
+    });
+    compact.addEventListener('change', layout);
+    layout();
+    const rows = Array.from(document.querySelectorAll('[data-stock-row]'));
+    const previous = document.querySelector('[data-stock-prev]');
+    const next = document.querySelector('[data-stock-next]');
+    const counter = document.querySelector('[data-stock-page]');
+    const stockWrapper = document.querySelector('.stock-table-wrapper');
+    let page = 0;
+    let pageSize = 5;
+    function showStock() {
+        if (stockWrapper?.clientHeight && rows.length) {
+            const header = stockWrapper.querySelector('thead').getBoundingClientRect().height;
+            const rowHeight = rows.find(row => !row.hidden)?.getBoundingClientRect().height || 24;
+            pageSize = Math.max(1, Math.min(5, Math.floor((stockWrapper.clientHeight - header) / rowHeight)));
+        }
+        page = Math.min(page, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
+        const start = page * pageSize;
+        rows.forEach((row, i) => { row.hidden = i < start || i >= start + pageSize; });
+        if (previous) previous.disabled = page === 0;
+        if (next) next.disabled = start + pageSize >= rows.length;
+        if (counter) counter.textContent = `${start + 1}–${Math.min(start + pageSize, rows.length)} из ${rows.length}`;
+    }
+    previous?.addEventListener('click', () => { page--; showStock(); });
+    next?.addEventListener('click', () => { page++; showStock(); });
+    if (rows.length) showStock();
+    if (stockWrapper) new ResizeObserver(showStock).observe(stockWrapper);
+})();
 // построение диаграмм
 (() => {
     const node = document.getElementById("dashboard-data");
@@ -6,6 +69,7 @@
     const rubles = new Intl.NumberFormat("ru-RU", {style: "currency", currency: "RUB", maximumFractionDigits: 0});
     const numbers = new Intl.NumberFormat("ru-RU");
     Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+    Chart.defaults.font.size = 10;
     Chart.defaults.color = "#53665c";
     Chart.defaults.plugins.legend.display = false;
     Chart.defaults.plugins.tooltip.backgroundColor = "#183b31";
@@ -55,7 +119,7 @@
         new Chart(products, {
             type: "bar",
             data: {
-                labels: data.products.labels.map(label => label.length > 29 ? label.slice(0, 28) + "…" : label),
+                labels: data.products.labels.map(label => label.length > 18 ? label.slice(0, 17) + "…" : label),
                 datasets: [{data: data.products.values, backgroundColor: ["#2c7862", "#448d75", "#60a18a", "#86b7a4", "#aecdbf"], borderRadius: 5, barThickness: 22}],
             },
             options: {
@@ -65,7 +129,7 @@
                     label: context => rubles.format(context.parsed.x),
                 }}},
                 scales: {
-                    y: {grid: {display: false}, ticks: {font: {size: 11}}},
+                    y: {grid: {display: false}, ticks: {font: {size: 10}}},
                     x: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {maxTicksLimit: 4, callback: value => numbers.format(value) + " ₽"}},
                 },
             },

@@ -1,0 +1,6 @@
+{# общее меню в разделе таблиц #}
+{% extends 'admin/base.html' %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title }}{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="/static/shop/navigation.css?v=20261207-menu">{% endblock %}
+{% block extrahead %}{{ block.super }}<script src="/static/shop/navigation.js?v=20261207-menu" defer></script>{% endblock %}
+{% block header %}<header id="header" class="site-header">{% include 'shop/header.html' with app_section='tables' %}</header>{% endblock %}
