@@ -1,3 +1,4 @@
+# экспорт документов каталога
 from pathlib import Path
 from bson import json_util
 from django.core.management import BaseCommand

@@ -1,5 +1,8 @@
+# документы связи и транзакции
 import os
+import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 from bson import ObjectId
 from pymongo import ASCENDING, MongoClient, ReturnDocument
@@ -13,8 +16,17 @@ class CatalogError(Exception):
     pass
 
 
+def connection_uri():
+    if os.getenv('MONGODB_URI'):
+        return os.environ['MONGODB_URI']
+    config = Path(__file__).resolve().parent / '.runtime/mongodb-config.json'
+    if config.is_file():
+        return json.loads(config.read_text(encoding='utf-8'))['uri']
+    return DEFAULT_URI
+
+
 def connect():
-    client = MongoClient(os.getenv('MONGODB_URI', DEFAULT_URI), serverSelectionTimeoutMS=5000)
+    client = MongoClient(connection_uri(), serverSelectionTimeoutMS=5000)
     return client[os.getenv('MONGODB_DATABASE', 'music_albums_19')]
 
 

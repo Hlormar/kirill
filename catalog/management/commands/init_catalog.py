@@ -1,3 +1,4 @@
+# начальная загрузка каталога
 from django.core.management import BaseCommand
 from catalog.bootstrap import prepare_database
 

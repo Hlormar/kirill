@@ -1,0 +1,13 @@
+{# карточка альбома в каталоге #}
+{% load catalog_tags %}
+<article class="album-card">
+  <a class="cover-link" href="{% url 'album_detail' item.id %}" aria-label="Открыть альбом «{{ item.title }}»">
+    {% include 'partials/cover.html' with album=item %}
+  </a>
+  <div class="card-content">
+    <p class="meta">{% if showcase %}<span class="card-kind">Альбом</span> · {% endif %}{{ item.release.date|date:'Y' }} · {{ item.genres|join:' / ' }}</p>
+    <h2><a href="{% url 'album_detail' item.id %}">{{ item.title }}</a></h2>
+    <p class="artist-name">{{ item.artist.name }}</p>
+    <p class="card-bottom">Треков: {{ item.track_count }} <span>{{ item.duration_seconds|duration }}</span></p>
+  </div>
+</article>

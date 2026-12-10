@@ -1,3 +1,4 @@
+# запуск и команды проекта
 import os
 import sys
 

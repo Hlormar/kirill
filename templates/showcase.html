@@ -1,0 +1,34 @@
+{# общая витрина альбомов и исполнителей #}
+{% extends 'base.html' %}{% load catalog_tags %}
+{% block title %}Главная · Фонотека{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <h1>Альбомы и исполнители</h1>
+    <p class="muted">Альбомов: {{ album_count }} · Исполнителей: {{ artist_count }}</p>
+  </div>
+</div>
+<div class="catalog-grid showcase-grid">
+  {% for card in cards %}
+    {% if card.kind == 'album' %}
+      {% include 'partials/album_card.html' with item=card.item showcase=True %}
+    {% else %}
+      {% with artist=card.item %}
+        <article class="album-card showcase-artist">
+          <a class="artist-cover theme-{{ artist.id|theme }}" href="{% url 'artists' %}?q={{ artist.name|urlencode }}" aria-label="Сведения об исполнителе {{ artist.name }}">
+            {% include 'partials/artist_avatar.html' with name=artist.name only %}
+          </a>
+          <div class="card-content">
+            <p class="meta"><span class="card-kind">{% if artist.kind == 'group' %}Группа{% else %}Исполнитель{% endif %}</span> · {{ artist.country }}</p>
+            <h2><a href="{% url 'artists' %}?q={{ artist.name|urlencode }}">{{ artist.name }}</a></h2>
+            <p class="artist-name">{{ artist.genres|join:' / ' }}</p>
+            <p class="card-bottom"><span>Альбомов: {{ artist.album_count }}</span>{% if artist.album_count %}<a href="{% url 'albums' %}?artist_id={{ artist.id }}">Дискография</a>{% endif %}</p>
+          </div>
+        </article>
+      {% endwith %}
+    {% endif %}
+  {% empty %}
+    <div class="empty panel"><h2>В каталоге пока нет записей</h2><a href="{% url 'artist_new' %}">Добавить исполнителя</a></div>
+  {% endfor %}
+</div>
+{% endblock %}

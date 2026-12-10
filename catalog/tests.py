@@ -1,3 +1,4 @@
+# проверки работы каталога
 import re
 from uuid import uuid4
 from unittest.mock import patch
@@ -65,9 +66,14 @@ class CatalogTests(SimpleTestCase):
 
     def test_pages_seed_and_original_covers(self):
         before = list(self.db.albums.find().sort('_id', 1))
-        for path in ['/', '/artists', '/reports', '/albums/new', '/artists/new']:
+        for path in ['/', '/albums', '/artists', '/reports', '/albums/new', '/artists/new']:
             self.assertEqual(self.browser.get(path).status_code, 200, path)
-        self.assertContains(self.browser.get('/'), 'Найдено 9')
+        home = self.browser.get('/')
+        self.assertContains(home, 'Альбомов: 9 · Исполнителей: 8')
+        self.assertContains(home, 'class="album-card"', count=9)
+        self.assertContains(home, 'class="album-card showcase-artist"', count=8)
+        self.assertNotContains(home, '<table')
+        self.assertContains(self.browser.get('/albums'), 'Найдено 9')
         self.assertContains(self.browser.get('/artists'), 'Найдено 8')
         self.assertFalse(seed_database(self.db))
         self.assertEqual(self.db.artists.count_documents({}), 8)
@@ -85,11 +91,11 @@ class CatalogTests(SimpleTestCase):
             self.assertContains(response, 'Найдено 1')
             self.assertContains(response, expected)
         artist = self.db.artists.find_one({'name': 'DJ ZUP RAIii'})
-        self.assertContains(self.browser.get('/', {'artist_id': str(artist['_id'])}), 'Найдено 2')
-        self.assertContains(self.browser.get('/', {'year_from': '2026'}), 'Найдено 2')
+        self.assertContains(self.browser.get('/albums', {'artist_id': str(artist['_id'])}), 'Найдено 2')
+        self.assertContains(self.browser.get('/albums', {'year_from': '2026'}), 'Найдено 2')
         self.assertContains(self.browser.get('/artists', {'country': 'Швеция'}), 'Найдено 1')
         self.assertContains(self.browser.get('/artists', {'genre': 'Трэп'}), 'Найдено 2')
-        self.assertContains(self.browser.get('/', {'q': '(?='}), 'Найдено 0')
+        self.assertContains(self.browser.get('/albums', {'q': '(?='}), 'Найдено 0')
         for values in [{'document_type': 'albums', 'artist_id': str(artist['_id'])}, {'document_type': 'artists', 'q': 'ШИПЫ'}, {'document_type': 'artists', 'country': 'Швеция'}]:
             self.assertEqual(self.browser.get('/reports', values).status_code, 200)
             pdf = self.browser.get('/reports', dict(values, format='pdf'))
@@ -178,7 +184,7 @@ class CatalogTests(SimpleTestCase):
         missing = {key: value for key, value in data.items() if key != 'tracks-TOTAL_FORMS'}
         self.assertEqual(self.browser.post(edit, missing).status_code, 400)
         self.assertEqual(self.db.albums.find_one({'_id': album['_id']}), album)
-        for path in ['/?year_from=2026&year_to=2000', '/?year_from=abc', '/reports?document_type=bad', '/?artist_id=bad']:
+        for path in ['/albums?year_from=2026&year_to=2000', '/albums?year_from=abc', '/reports?document_type=bad', '/albums?artist_id=bad']:
             self.assertEqual(self.browser.get(path).status_code, 400, path)
         for path in ['/albums/bad', '/albums/000000000000000000000001', '/unknown']:
             self.assertEqual(self.browser.get(path).status_code, 404, path)

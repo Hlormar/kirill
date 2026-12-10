@@ -1,3 +1,4 @@
+# запуск сервера с mongodb
 from django.contrib.staticfiles.management.commands.runserver import Command as RunserverCommand
 from catalog.bootstrap import prepare_database
 

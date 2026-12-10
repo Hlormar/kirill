@@ -1,3 +1,4 @@
+# обработка ошибок базы
 import logging
 from django.shortcuts import render
 from pymongo.errors import ServerSelectionTimeoutError

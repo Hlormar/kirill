@@ -1,3 +1,4 @@
+# проверка данных и обложек
 from django.core.management import BaseCommand
 from catalog.bootstrap import start_database, check_catalog
 

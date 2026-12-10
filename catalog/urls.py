@@ -1,8 +1,10 @@
+# адреса страниц каталога
 from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('', views.albums, name='albums'),
+    path('', views.showcase, name='showcase'),
+    path('albums', views.albums, name='albums'),
     path('artists', views.artists, name='artists'),
     path('albums/new', views.album_edit, name='album_new'),
     path('albums/<str:identifier>/edit', views.album_edit, name='album_edit'),

@@ -1,0 +1,42 @@
+{
+  "ONDA ANDAR": {
+    "path": "artist-avatars/onda-andar.png",
+    "profile_url": "https://music.yandex.ru/artist/23147165",
+    "image_url": "https://music-avatars.music.yandex.net/get-music-content/15682289/deb891c6.p.23147165/400x400"
+  },
+  "MACAN": {
+    "path": "artist-avatars/macan.jpg",
+    "profile_url": "https://music.yandex.ru/artist/3892062",
+    "image_url": "https://music-avatars.music.yandex.net/get-music-content/14304155/77471f61.p.3892062/400x400"
+  },
+  "kizaru": {
+    "path": "artist-avatars/kizaru.png",
+    "profile_url": "https://music.yandex.ru/artist/3879764",
+    "image_url": "https://music-avatars.music.yandex.net/get-music-content/17722696/bf0f2bf4.p.3879764/400x400"
+  },
+  "королевский XVII": {
+    "path": "artist-avatars/korolevskiy-xvii.png",
+    "profile_url": "https://music.yandex.ru/artist/19984589",
+    "image_url": "https://music-avatars.music.yandex.net/get-music-content/17681324/31f23949.p.19984589/400x400"
+  },
+  "Джон Гарик": {
+    "path": "artist-avatars/john-garik.jpg",
+    "profile_url": "https://music.yandex.ru/artist/20626921",
+    "image_url": "https://music-avatars.music.yandex.net/get-music-content/20974004/e16f5aa6.p.20626921/400x400"
+  },
+  "CODE80": {
+    "path": "artist-avatars/code80.jpg",
+    "profile_url": "https://music.yandex.ru/artist/19669032",
+    "image_url": "https://music-avatars.music.yandex.net/get-music-content/15682289/ca1cd237.p.19669032/400x400"
+  },
+  "Ecco2k": {
+    "path": "artist-avatars/ecco2k.jpg",
+    "profile_url": "https://music.apple.com/us/artist/ecco2k/1080416666",
+    "image_url": "https://is1-ssl.mzstatic.com/image/thumb/AMCArtistImages211/v4/10/9f/f5/109ff533-2e48-c8a8-de74-a4a6c37d50b8/ami-identity-6d63eb73412881e0257d09e758c3c6af-2026-03-05T20-16-14.318Z_cropped.png/440x440cc-60.jpg"
+  },
+  "DJ ZUP RAIii": {
+    "path": "artist-avatars/dj-zup-raiii.jpg",
+    "profile_url": "https://www.youtube.com/channel/UCmkzLgpzqaL6s0ABY8XFjIA",
+    "image_url": "https://yt3.googleusercontent.com/FrqOrNSfxxMQyN4sk8bplWoHO7wRReKBvtW-cGujMhpuBgSDD1xJHo0WcF-lMXTx1usvNrsK1w=s400-c-k-c0x00ffffff-no-rj"
+  }
+}

@@ -1,3 +1,4 @@
+# настройка приложения каталога
 from django.apps import AppConfig
 
 

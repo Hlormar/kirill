@@ -1,3 +1,4 @@
+{# форма альбома и треков #}
 {% extends 'base.html' %}{% block title %}{% if old %}Редактирование{% else %}Новый альбом{% endif %} · Фонотека{% endblock %}
 {% block content %}<a class="back-link" href="{% url 'albums' %}">← В каталог</a><h1>{% if old %}Редактирование альбома{% else %}Новый альбом{% endif %}</h1>
 {% include 'partials/errors.html' %}{% if not form.fields.artist_id.choices %}<div class="notice">Сначала <a href="{% url 'artist_new' %}">добавьте исполнителя</a>.</div>{% endif %}

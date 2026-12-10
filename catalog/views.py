@@ -1,5 +1,7 @@
+# обработка запросов пользователя
 from datetime import datetime, timezone
 from functools import lru_cache
+from itertools import zip_longest
 
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -65,6 +67,22 @@ def catalog_page(request, kind):
     return render(request, 'catalog.html', {'kind': kind, 'title': 'Музыкальные альбомы' if kind == 'albums' else 'Исполнители',
                   'form': form, 'result': pagination(request, rows), 'artists_count': db.artists.count_documents({})},
                   status=200 if valid else 400)
+
+
+@require_GET
+def showcase(request):
+    db = get_database()
+    albums = find_documents(db, 'albums', {})
+    artists = find_documents(db, 'artists', {})
+    cards = []
+    for album, artist in zip_longest(albums, artists):
+        if album is not None:
+            cards.append({'kind': 'album', 'item': album})
+        if artist is not None:
+            cards.append({'kind': 'artist', 'item': artist})
+    return render(request, 'showcase.html', {
+        'cards': cards, 'album_count': len(albums), 'artist_count': len(artists),
+    })
 
 
 @require_GET

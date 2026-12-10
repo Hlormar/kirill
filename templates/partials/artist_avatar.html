@@ -1,0 +1,9 @@
+{# аватар исполнителя или инициалы #}
+{% load static catalog_tags %}
+{% with path=name|artist_avatar_path %}
+  {% if path %}
+    <img src="{% static path %}" alt="" width="400" height="400" loading="lazy" decoding="async">
+  {% else %}
+    <span aria-hidden="true">{{ name|initials }}</span>
+  {% endif %}
+{% endwith %}

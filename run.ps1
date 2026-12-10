@@ -1,15 +1,18 @@
+﻿# быстрый запуск проекта
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $env:PYTHONUTF8 = '1'
+$env:PYTHONIOENCODING = 'utf-8'
 $pythonPath = Join-Path $PSScriptRoot '.venv/Scripts/python.exe'
-if (-not (Test-Path -LiteralPath $pythonPath)) {
-    python -m venv .venv
-    if ($LASTEXITCODE -ne 0) { throw 'Не удалось создать окружение Python.' }
+$ready = $false
+if (Test-Path -LiteralPath $pythonPath) {
+    try {
+        & $pythonPath -c "import sys, django, pymongo, reportlab; assert (3, 12) <= sys.version_info[:2] <= (3, 14); assert django.get_version() == '5.2.19'; assert pymongo.version == '4.20.2'; assert reportlab.Version == '4.5.1'" 2>$null
+        $ready = ($LASTEXITCODE -eq 0)
+    } catch { $ready = $false }
 }
-& $pythonPath -c "import django, pymongo, reportlab; assert django.get_version() == '5.2.19'" 2>$null
-if ($LASTEXITCODE -ne 0) {
-    & $pythonPath -m pip install -r requirements.txt
-    if ($LASTEXITCODE -ne 0) { throw 'Не удалось установить библиотеки.' }
+if (-not $ready) {
+    & (Join-Path $PSScriptRoot 'setup.ps1')
 }
 & $pythonPath manage.py start
 if ($LASTEXITCODE -ne 0) { throw 'Приложение завершилось с ошибкой.' }

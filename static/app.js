@@ -1,3 +1,4 @@
+// управление формами треков
 const trackContainer = document.getElementById("tracks");
 if (trackContainer) {
     function renumberTracks() {

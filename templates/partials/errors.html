@@ -1,1 +1,2 @@
+{# ошибки формы #}
 {% if form.non_field_errors %}<div class="notice error" role="alert">{{ form.non_field_errors }}</div>{% endif %}{% for field in form.hidden_fields %}{% for error in field.errors %}<div class="notice error" role="alert">{{ error }}</div>{% endfor %}{% endfor %}
