@@ -167,7 +167,7 @@
             data: {
                 labels: data.employees.labels.map(label => label.length > 24 ? label.slice(0, 23) + "…" : label),
                 datasets: [{
-                    label: "Выручка",
+                    label: "Количество продаж",
                     data: data.employees.values,
                     backgroundColor: ["#2c7862", "#448d75", "#60a18a", "#86b7a4", "#aecdbf"],
                     borderRadius: 5,
@@ -178,11 +178,11 @@
                 indexAxis: "y", responsive: true, maintainAspectRatio: false,
                 plugins: {tooltip: {callbacks: {
                     title: contexts => data.employees.labels[contexts[0].dataIndex],
-                    label: context => rubles.format(context.parsed.x),
+                    label: context => `${numbers.format(context.parsed.x)} продаж`,
                 }}},
                 scales: {
                     y: {grid: {display: false}, ticks: {font: {size: 10}}},
-                    x: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {maxTicksLimit: 4, callback: value => numbers.format(value) + " ₽"}},
+                    x: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {maxTicksLimit: 4, callback: value => numbers.format(value)}},
                 },
             },
         });

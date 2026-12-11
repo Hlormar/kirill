@@ -119,7 +119,7 @@ def dashboard_export(request):
 
 def dashboard_response(request, export=False):
     keys = ("dash-start", "dash-end", "dash-payment_method")
-    initial = in_worker(dashboard_bounds)
+    initial = {"start": None, "end": None, "payment_method": ""}
     form = DashboardFilters(request.GET if any(key in request.GET for key in keys) else None,
                             prefix="dash", initial=initial)
     valid = not form.is_bound or form.is_valid()

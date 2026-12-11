@@ -173,7 +173,7 @@ def activity_chart(canvas, box, chart):
 
 
 def employees_chart(canvas, box, chart):
-    panel(canvas, box, "Продажи по сотрудникам", "Выручка за выбранный период, ₽")
+    panel(canvas, box, "Продажи по сотрудникам", "Количество продаж за выбранный период")
     if not chart["values"]:
         return empty(canvas, box)
     x, y, width, height = box
@@ -186,7 +186,7 @@ def employees_chart(canvas, box, chart):
         canvas.setFillColor(GREEN)
         bar_width = max(1, (width - 90) * value / maximum)
         canvas.roundRect(x + 12, top - 23, bar_width, 4, min(2, bar_width / 2), fill=1, stroke=0)
-        text(canvas, x + width - 12, top - 23, money(value), 7, align="right")
+        text(canvas, x + width - 12, top - 23, f"{value:,}".replace(",", " "), 7, align="right")
 
 
 def make_statistics_pdf(start=None, end=None, payment_method=None):
@@ -207,7 +207,7 @@ def make_statistics_pdf(start=None, end=None, payment_method=None):
     metrics = data["metrics"]
     for index, (label, value) in enumerate((("Выручка", metrics["revenue"] + " ₽"),
             ("Продажи", metrics["orders"]), ("Средний чек", metrics["average"] + " ₽"),
-            ("Количество проданного", metrics["quantity"]))):
+            ("Количество проданных товаров", metrics["quantity"]))):
         x = 24 + index * (metric_width + 10)
         canvas.setFillColor(GREEN if index == 0 else colors.white)
         canvas.setStrokeColor(GREEN if index == 0 else BORDER)

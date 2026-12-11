@@ -249,10 +249,9 @@ def dashboard_data(start=None, end=None, payment_method=None):
     dates = list(sales.values("sale__sale_date").annotate(total=Sum(sale_amount)).order_by("sale__sale_date"))
     products = list(sales.values("product__category__name").annotate(
         total=Sum(sale_amount)).order_by("-total", "product__category__name")[:5])
-    employees = list(sales.values(
-        "sale__employee_id", "sale__employee__surname", "sale__employee__first_name",
-        "sale__employee__patronymic",
-    ).annotate(total=Sum(sale_amount)).order_by("-total", "sale__employee_id")[:5])
+    employees = list(orders.values(
+        "employee_id", "employee__surname", "employee__first_name", "employee__patronymic",
+    ).annotate(total=Count("pk")).order_by("-total", "employee_id")[:5])
     methods = list(period_orders.values("payment_method").annotate(total=Count("pk")).order_by("payment_method"))
     period_order_count = sum(row["total"] for row in methods)
     method_counts = {row["payment_method"]: row["total"] for row in methods}
@@ -304,8 +303,8 @@ def dashboard_data(start=None, end=None, payment_method=None):
             "products": {"labels": [row["product__category__name"] for row in products],
                          "values": [float(row["total"]) for row in products]},
             "employees": {
-                "labels": [" ".join(filter(None, (row["sale__employee__surname"], row["sale__employee__first_name"], row["sale__employee__patronymic"]))) for row in employees],
-                "values": [float(row["total"]) for row in employees],
+                "labels": [" ".join(filter(None, (row["employee__surname"], row["employee__first_name"], row["employee__patronymic"]))) for row in employees],
+                "values": [row["total"] for row in employees],
             },
             "activity": {
                 "labels": [day.strftime("%d.%m") for day in activity_days],
