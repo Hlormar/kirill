@@ -20,7 +20,6 @@
         requestAnimationFrame(showStock);
     }
     function layout() {
-        if (disclosure) disclosure.open = !compact.matches || disclosure.hasAttribute('data-has-errors');
         selectPanel(tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.dataset.panel || 'revenue-panel');
     }
     tabs.forEach((tab, i) => {

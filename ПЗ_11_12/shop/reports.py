@@ -228,7 +228,12 @@ def dashboard_bounds():
 def dashboard_data(start=None, end=None, payment_method=None):
     sale_amount = F("quantity") * F("unit_price")
     sales = SaleProduct.objects.all()
-    orders = Sale.objects.all()
+    period_orders = Sale.objects.all()
+    orders = period_orders
+    if start:
+        period_orders = period_orders.filter(sale_date__gte=start)
+    if end:
+        period_orders = period_orders.filter(sale_date__lte=end)
     if payment_method:
         sales = sales.filter(sale__payment_method=payment_method)
         orders = orders.filter(payment_method=payment_method)
@@ -242,16 +247,17 @@ def dashboard_data(start=None, end=None, payment_method=None):
     revenue = totals["revenue"] or Decimal(0)
     order_count = orders.count()
     dates = list(sales.values("sale__sale_date").annotate(total=Sum(sale_amount)).order_by("sale__sale_date"))
-    products = list(sales.values("product_id", "product__name").annotate(
-        total=Sum(sale_amount)).order_by("-total", "product_id")[:5])
-    methods = list(orders.values("payment_method").annotate(total=Count("pk")).order_by("payment_method"))
+    products = list(sales.values("product__category__name").annotate(
+        total=Sum(sale_amount)).order_by("-total", "product__category__name")[:5])
+    methods = list(period_orders.values("payment_method").annotate(total=Count("pk")).order_by("payment_method"))
+    period_order_count = sum(row["total"] for row in methods)
     method_counts = {row["payment_method"]: row["total"] for row in methods}
     payment_methods = [
         {"name": "Безналичные", "count": method_counts.get("безналичные", 0)},
         {"name": "Наличные", "count": method_counts.get("наличные", 0)},
     ]
     for method in payment_methods:
-        method["percent"] = round(method["count"] * 100 / order_count) if order_count else 0
+        method["percent"] = round(method["count"] * 100 / period_order_count) if period_order_count else 0
     returns = ReturnDoc.objects.all()
     if payment_method:
         returns = returns.filter(sale__payment_method=payment_method)
@@ -303,7 +309,7 @@ def dashboard_data(start=None, end=None, payment_method=None):
                          "values": [row["total"] for row in methods]},
             "returns": {"labels": [item["name"] for item in return_summary],
                          "values": [item["count"] for item in return_summary]},
-            "products": {"labels": [row["product__name"] for row in products],
+            "products": {"labels": [row["product__category__name"] for row in products],
                          "values": [float(row["total"]) for row in products]},
             "activity": {
                 "labels": [day.strftime("%d.%m") for day in activity_days],

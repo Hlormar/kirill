@@ -122,7 +122,7 @@ def payments_chart(canvas, box, data):
 
 
 def products_chart(canvas, box, chart):
-    panel(canvas, box, "Топ-5 товаров по выручке", "Суммы продаж, ₽")
+    panel(canvas, box, "Топ-5 категорий по выручке", "Суммы продаж, ₽")
     if not chart["values"]:
         return empty(canvas, box)
     x, y, width, height = box

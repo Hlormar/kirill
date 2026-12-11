@@ -38,7 +38,7 @@ td, th { padding: 10px 6px; border-bottom: 1px solid #e0e9e3; }
 .data-table td:nth-child(2) { white-space: nowrap; }
 .data-table td:nth-child(n+5), .data-table th:nth-child(n+5) { text-align: right; white-space: nowrap; }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; margin-top: 16px; gap: 20px; font-size: .85rem; }
-/* высота статистики ограничена экраном */
+/* высота статистики огранинчена экраном */
 .dashboard-page { height: 100vh; height: 100dvh; display: grid; grid-template-rows: 52px minmax(0, 1fr); overflow: hidden; }
 .dashboard-shell { padding: 12px 18px; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr); gap: 10px; }
 .dashboard-toolbar { grid-row: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -48,7 +48,7 @@ td, th { padding: 10px 6px; border-bottom: 1px solid #e0e9e3; }
 .statistics-actions { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
 .statistics-actions .button { font-size: .8rem; white-space: nowrap; }
 .filters-disclosure { grid-row: 2; min-width: 0; position: relative; }
-.filters-disclosure summary { display: none; }
+.filters-disclosure summary { display: list-item; cursor: pointer; color: #1d5747; padding: 5px 0; font-size: .8rem; }
 .dashboard-filters { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(140px, 1fr) minmax(160px, 1.2fr) auto; align-items: end; gap: 12px; padding: 10px 14px; }
 .dashboard-filters label { gap: 3px; font-size: .7rem; }
 .dashboard-filters input, .dashboard-filters select { min-height: 30px; height: 30px; padding: 3px 8px; font-size: .8rem; }
@@ -117,7 +117,7 @@ td, th { padding: 10px 6px; border-bottom: 1px solid #e0e9e3; }
 @media (max-width: 1100px), (max-height: 560px) {
  .dashboard-shell { padding: 10px 12px; gap: 8px; }
  .dashboard-toolbar h1 { font-size: 1.25rem; }.updated { display: none; }
- .filters-disclosure summary { display: list-item; cursor: pointer; font-size: .8rem; color: #1d5747; padding: 5px 0; }
+ .filters-disclosure summary { font-size: .8rem; }
  .dashboard-filters { position: absolute; top: 100%; left: 0; right: 0; z-index: 10; box-shadow: 0 8px 24px #183b3126; }
  .panel-tabs { display: flex; align-items: center; gap: 5px; min-width: 0; }
  .panel-tabs button { flex: 1; min-width: 0; min-height: 30px; padding: 4px; font-size: .72rem; border-color: #cadbd0; background: #fff; color: #1d5747; }

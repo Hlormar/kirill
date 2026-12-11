@@ -7,8 +7,8 @@
 <div class="dashboard-toolbar">
     <div>
         <h1>Статистика магазина</h1>
-        <p>{% if data_valid %}{{ dashboard_period }} · {{ payment_label }}{% else %}Исправьте фильтры статистики{% endif %}</p>
     </div>
+    <p>{% if data_valid %}{{ dashboard_period }} · {{ payment_label }}{% else %}Исправьте фильтры статистики{% endif %}</p>
     <div class="statistics-actions">
         {% if data_valid %}
             <span class="updated">Обновлено {{ dashboard_updated }}</span>
@@ -16,7 +16,7 @@
         {% endif %}
     </div>
 </div>
-<details class="filters-disclosure" open {% if not data_valid %}data-has-errors{% endif %}>
+<details class="filters-disclosure" {% if not data_valid %}data-has-errors{% endif %}>
     <summary>Фильтры статистики</summary>
     <form class="dashboard-filters card" method="get" action="{% url 'dashboard' %}" aria-label="Фильтры статистики">
         <label for="{{ dashboard_form.start.id_for_label }}">Период с{{ dashboard_form.start }}{{ dashboard_form.start.errors }}</label>

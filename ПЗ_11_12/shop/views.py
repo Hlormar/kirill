@@ -41,7 +41,7 @@ class SupplyValueForm(forms.Form):
 
 class DashboardFilters(ReportPeriod):
     payment_method = forms.ChoiceField(required=False, label="Способ оплаты",
-        choices=[("", "Все способы"), ("наличные", "Наличные"), ("безналичные", "Безналичные")])
+        choices=[("", "Все способы оплаты"), ("наличные", "Наличные"), ("безналичные", "Безналичные")])
 
 
 def report_form(kind, data=None):
@@ -133,7 +133,7 @@ def dashboard_response(request, export=False):
                 "Cache-Control": "private, no-store",
             })
         context.update(in_worker(dashboard_data, filters.get("start"), filters.get("end"), filters.get("payment_method")))
-        context["payment_label"] = dict(DashboardFilters.base_fields["payment_method"].choices).get(filters.get("payment_method") or "", "Все способы")
+        context["payment_label"] = dict(DashboardFilters.base_fields["payment_method"].choices).get(filters.get("payment_method") or "", "Все способы оплаты")
         query = urlencode({"dash-" + key: value if value is not None else "" for key, value in filters.items()})
         context["statistics_export_url"] = reverse("dashboard_export") + "?" + query
     return render(request, "shop/dashboard.html", context, status=200 if valid else 400)
