@@ -2,16 +2,24 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Строительный магазин{% endblock %}</title>
-<link rel="stylesheet" href="/static/shop/dashboard.css?v=20261209-statistics">
-<link rel="stylesheet" href="/static/shop/navigation.css?v=20261207-menu">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Строительный магазин{% endblock %}</title>
+    <link rel="stylesheet" href="/static/shop/dashboard.css?v=20261209-statistics">
+    <link rel="stylesheet" href="/static/shop/navigation.css?v=20261207-menu">
 </head>
 <body class="{% block body_class %}{% endblock %}">
-<header class="site-header">{% if dashboard_page %}{% include 'shop/header.html' with app_section='dashboard' %}{% else %}{% include 'shop/header.html' with app_section='reports' %}{% endif %}</header>
-<main class="{% block main_class %}reports-shell{% endblock %}">{% block content %}{% endblock %}</main>
-<script src="/static/shop/navigation.js?v=20261207-menu" defer></script>
-{% block scripts %}{% endblock %}
+    <header class="site-header">
+        {% if dashboard_page %}
+            {% include 'shop/header.html' with app_section='dashboard' %}
+        {% else %}
+            {% include 'shop/header.html' with app_section='reports' %}
+        {% endif %}
+    </header>
+    <main class="{% block main_class %}reports-shell{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
+    <script src="/static/shop/navigation.js?v=20261207-menu" defer></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

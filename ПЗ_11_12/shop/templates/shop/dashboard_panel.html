@@ -1,48 +1,148 @@
 {# показатели и панели статистики #}
 {% load l10n %}
 <div class="metric-grid">
-<article class="metric"><span>Выручка</span><strong>{{ metrics.revenue }} <small>₽</small></strong></article>
-<article class="metric"><span>Продажи</span><strong>{{ metrics.orders }}</strong></article>
-<article class="metric"><span>Средний чек</span><strong>{{ metrics.average }} <small>₽</small></strong></article>
-<article class="metric"><span>Количество проданного</span><strong>{{ metrics.quantity }}</strong></article>
+    <article class="metric">
+        <span>Выручка</span>
+        <strong>{{ metrics.revenue }} <small>₽</small></strong>
+    </article>
+    <article class="metric">
+        <span>Продажи</span>
+        <strong>{{ metrics.orders }}</strong>
+    </article>
+    <article class="metric">
+        <span>Средний чек</span>
+        <strong>{{ metrics.average }} <small>₽</small></strong>
+    </article>
+    <article class="metric">
+        <span>Количество проданного</span>
+        <strong>{{ metrics.quantity }}</strong>
+    </article>
 </div>
 <div class="panel-tabs" role="tablist" aria-label="Панели статистики">
-<button type="button" role="tab" aria-selected="true" aria-controls="revenue-panel" data-panel="revenue-panel">Выручка</button>
-<button type="button" role="tab" aria-selected="false" aria-controls="payments-panel" data-panel="payments-panel" tabindex="-1">Оплата</button>
-<button type="button" role="tab" aria-selected="false" aria-controls="products-panel" data-panel="products-panel" tabindex="-1">Товары</button>
-<button type="button" role="tab" aria-selected="false" aria-controls="activity-panel" data-panel="activity-panel" tabindex="-1">Календарь</button>
-<button type="button" role="tab" aria-selected="false" aria-controls="stock-panel" data-panel="stock-panel" tabindex="-1">Остатки</button>
+    <button type="button" role="tab" aria-selected="true" aria-controls="revenue-panel" data-panel="revenue-panel">Выручка</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="payments-panel" data-panel="payments-panel" tabindex="-1">Оплата</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="products-panel" data-panel="products-panel" tabindex="-1">Товары</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="activity-panel" data-panel="activity-panel" tabindex="-1">Календарь</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="stock-panel" data-panel="stock-panel" tabindex="-1">Остатки</button>
 </div>
 <div class="dashboard-grid">
-<section class="card revenue-panel is-active" id="revenue-panel" aria-labelledby="revenue-title">
-<h2 id="revenue-title">Динамика выручки</h2>
-{% if dashboard_charts.revenue.labels %}<div class="chart-box"><canvas id="revenue-chart" role="img" aria-label="Выручка по дням"></canvas></div>
-{% else %}<p class="chart-empty">В выбранном периоде продаж нет.</p>{% endif %}
-</section>
-<section class="card payments-panel" id="payments-panel" aria-labelledby="payments-title">
-<h2 id="payments-title">Способы оплаты</h2>
-{% if metrics.orders %}<div class="donut-box"><canvas id="payments-chart" role="img" aria-label="Распределение способов оплаты"></canvas><div class="donut-center"><strong>{{ metrics.orders }}</strong><span>продаж</span></div></div>
-<ul class="payment-legend">{% for method in payment_methods %}<li><span class="legend-dot dot-{{ forloop.counter0 }}"></span><span>{{ method.name }}</span><strong>{{ method.percent }}%</strong><span>{{ method.count }}</span></li>{% endfor %}</ul>
-{% else %}<p class="chart-empty">В выбранном периоде продаж нет.</p>{% endif %}
-</section>
-<section class="card products-panel" id="products-panel" aria-labelledby="products-title">
-<h2 id="products-title">Топ-5 товаров по выручке</h2>
-{% if dashboard_charts.products.labels %}<div class="chart-box"><canvas id="products-chart" role="img" aria-label="Товары с наибольшей выручкой"></canvas></div>
-{% else %}<p class="chart-empty">В выбранном периоде продаж нет.</p>{% endif %}
-</section>
-<section class="card activity-panel" id="activity-panel" aria-labelledby="activity-title">
-<h2 id="activity-title">Календарь продаж</h2><p class="chart-caption">Число продаж по дням · до 49 последних дней периода</p>
-{% if heatmap %}<div class="heatmap" aria-label="Календарь количества продаж">
-<span class="weekday">Пн</span><span class="weekday">Вт</span><span class="weekday">Ср</span><span class="weekday">Чт</span><span class="weekday">Пт</span><span class="weekday">Сб</span><span class="weekday">Вс</span>
-{% for day in heatmap %}{% if day %}<span class="heatmap-day level-{{ day.level }}" tabindex="0" title="{{ day.date|date:'d.m.Y' }} · продаж {{ day.count }}">{{ day.date|date:'d' }}</span>{% else %}<span></span>{% endif %}{% endfor %}</div>
-<div class="heatmap-legend"><span>Меньше</span><i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i><span>Больше</span></div>
-{% else %}<p class="chart-empty">В выбранном периоде продаж нет.</p>{% endif %}
-</section>
-<section class="card stock-panel" id="stock-panel" aria-labelledby="stock-title">
-<h2 id="stock-title">Контроль остатков</h2><p class="chart-caption">10 товаров с наименьшим остатком · на текущий момент</p>
-<div class="stock-table-wrapper"><table class="stock-table"><thead><tr><th scope="col">Товар</th><th scope="col">Остаток</th><th scope="col">Статус</th></tr></thead><tbody>
-{% for item in stock %}<tr data-stock-row {% if forloop.counter > 5 %}hidden{% endif %}><td title="{{ item.name }}">{{ item.name }}</td><td><div class="stock-quantity"><span>{{ item.quantity }}</span><div class="stock-track"><span class="stock-fill {{ item.tone }}" style="width:{{ item.percent|unlocalize }}%"></span></div></div></td><td><span class="stock-status {{ item.tone }}">{{ item.status }}</span></td></tr>
-{% empty %}<tr><td colspan="3">Товаров нет.</td></tr>{% endfor %}</tbody></table></div>
-{% if stock %}<div class="stock-pagination"><button type="button" class="secondary" data-stock-prev aria-label="Предыдущие товары" disabled>←</button><span data-stock-page>1–{{ stock|slice:":5"|length }} из {{ stock|length }}</span><button type="button" class="secondary" data-stock-next aria-label="Следующие товары" {% if stock|length <= 5 %}disabled{% endif %}>→</button></div>{% endif %}
-</section>
+    <section class="card revenue-panel is-active" id="revenue-panel" aria-labelledby="revenue-title">
+        <h2 id="revenue-title">Динамика выручки</h2>
+        {% if dashboard_charts.revenue.labels %}
+            <div class="chart-box">
+                <canvas id="revenue-chart" role="img" aria-label="Выручка по дням"></canvas>
+            </div>
+        {% else %}
+            <p class="chart-empty">В выбранном периоде продаж нет.</p>
+        {% endif %}
+    </section>
+    <section class="card payments-panel" id="payments-panel" aria-labelledby="payments-title">
+        <h2 id="payments-title">Способы оплаты</h2>
+        {% if metrics.orders %}
+            <div class="donut-box">
+                <canvas id="payments-chart" role="img" aria-label="Распределение способов оплаты"></canvas>
+                <div class="donut-center">
+                    <strong>{{ metrics.orders }}</strong>
+                    <span>продаж</span>
+                </div>
+            </div>
+            <ul class="payment-legend">
+                {% for method in payment_methods %}
+                    <li>
+                        <span class="legend-dot dot-{{ forloop.counter0 }}"></span>
+                        <span>{{ method.name }}</span>
+                        <strong>{{ method.percent }}%</strong>
+                        <span>{{ method.count }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="chart-empty">В выбранном периоде продаж нет.</p>
+        {% endif %}
+    </section>
+    <section class="card products-panel" id="products-panel" aria-labelledby="products-title">
+        <h2 id="products-title">Топ-5 товаров по выручке</h2>
+        {% if dashboard_charts.products.labels %}
+            <div class="chart-box">
+                <canvas id="products-chart" role="img" aria-label="Товары с наибольшей выручкой"></canvas>
+            </div>
+        {% else %}
+            <p class="chart-empty">В выбранном периоде продаж нет.</p>
+        {% endif %}
+    </section>
+    <section class="card activity-panel" id="activity-panel" aria-labelledby="activity-title">
+        <h2 id="activity-title">Календарь продаж</h2>
+        <p class="chart-caption">Число продаж по дням · до 49 последних дней периода</p>
+        {% if heatmap %}
+            <div class="heatmap" aria-label="Календарь количества продаж">
+                <span class="weekday">Пн</span>
+                <span class="weekday">Вт</span>
+                <span class="weekday">Ср</span>
+                <span class="weekday">Чт</span>
+                <span class="weekday">Пт</span>
+                <span class="weekday">Сб</span>
+                <span class="weekday">Вс</span>
+                {% for day in heatmap %}
+                    {% if day %}
+                        <span class="heatmap-day level-{{ day.level }}" tabindex="0" title="{{ day.date|date:'d.m.Y' }} · продаж {{ day.count }}">{{ day.date|date:'d' }}</span>
+                    {% else %}
+                        <span></span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <div class="heatmap-legend">
+                <span>Меньше</span>
+                <i class="level-0"></i>
+                <i class="level-1"></i>
+                <i class="level-2"></i>
+                <i class="level-3"></i>
+                <i class="level-4"></i>
+                <span>Больше</span>
+            </div>
+        {% else %}
+            <p class="chart-empty">В выбранном периоде продаж нет.</p>
+        {% endif %}
+    </section>
+    <section class="card stock-panel" id="stock-panel" aria-labelledby="stock-title">
+        <h2 id="stock-title">Контроль остатков</h2>
+        <p class="chart-caption">10 товаров с наименьшим остатком · на текущий момент</p>
+        <div class="stock-table-wrapper">
+            <table class="stock-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Товар</th>
+                        <th scope="col">Остаток</th>
+                        <th scope="col">Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in stock %}
+                        <tr data-stock-row {% if forloop.counter > 5 %}hidden{% endif %}>
+                            <td title="{{ item.name }}">{{ item.name }}</td>
+                            <td>
+                                <div class="stock-quantity">
+                                    <span>{{ item.quantity }}</span>
+                                    <div class="stock-track">
+                                        <span class="stock-fill {{ item.tone }}" style="width:{{ item.percent|unlocalize }}%"></span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="stock-status {{ item.tone }}">{{ item.status }}</span></td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="3">Товаров нет.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if stock %}
+            <div class="stock-pagination">
+                <button type="button" class="secondary" data-stock-prev aria-label="Предыдущие товары" disabled>←</button>
+                <span data-stock-page>1–{{ stock|slice:":5"|length }} из {{ stock|length }}</span>
+                <button type="button" class="secondary" data-stock-next aria-label="Следующие товары" {% if stock|length <= 5 %}disabled{% endif %}>→</button>
+            </div>
+        {% endif %}
+    </section>
 </div>

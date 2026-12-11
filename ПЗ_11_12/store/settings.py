@@ -1,4 +1,5 @@
 # настройки проекта и базы
+import json
 import os
 import secrets
 from pathlib import Path
@@ -7,6 +8,14 @@ from local_database import read_config, password
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 RUNTIME_DIR = BASE_DIR / '.runtime'
+
+LOCAL_SETTINGS_FILE = BASE_DIR / 'local_settings.json'
+LOCAL_SETTINGS_KEYS = ('SHOP_USE_EXTERNAL_DB', 'PGHOST', 'PGPORT', 'PGDATABASE', 'PGUSER', 'PGPASSWORD')
+if LOCAL_SETTINGS_FILE.is_file():
+    local_settings = json.loads(LOCAL_SETTINGS_FILE.read_text(encoding='utf-8'))
+    for key in LOCAL_SETTINGS_KEYS:
+        if key in local_settings and not os.environ.get(key):
+            os.environ[key] = str(local_settings[key])
 RUNTIME_DIR.mkdir(exist_ok=True)
 secret_file = RUNTIME_DIR / 'django-secret'
 if not secret_file.exists():

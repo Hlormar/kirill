@@ -4,18 +4,39 @@
 {% block body_class %}dashboard-page{% endblock %}
 {% block main_class %}dashboard-shell{% endblock %}
 {% block content %}
-<div class="dashboard-toolbar"><div><h1>Статистика магазина</h1><p>{% if data_valid %}{{ dashboard_period }} · {{ payment_label }}{% else %}Исправьте фильтры статистики{% endif %}</p></div><div class="statistics-actions">{% if data_valid %}<span class="updated">Обновлено {{ dashboard_updated }}</span><a class="button" href="{{ statistics_export_url }}" aria-label="Скачать статистику в PDF">Экспорт PDF</a>{% endif %}</div></div>
+<div class="dashboard-toolbar">
+    <div>
+        <h1>Статистика магазина</h1>
+        <p>{% if data_valid %}{{ dashboard_period }} · {{ payment_label }}{% else %}Исправьте фильтры статистики{% endif %}</p>
+    </div>
+    <div class="statistics-actions">
+        {% if data_valid %}
+            <span class="updated">Обновлено {{ dashboard_updated }}</span>
+            <a class="button" href="{{ statistics_export_url }}" aria-label="Скачать статистику в PDF">Экспорт PDF</a>
+        {% endif %}
+    </div>
+</div>
 <details class="filters-disclosure" open {% if not data_valid %}data-has-errors{% endif %}>
-<summary>Фильтры статистики</summary>
-<form class="dashboard-filters card" method="get" action="{% url 'dashboard' %}" aria-label="Фильтры статистики">
-<label for="{{ dashboard_form.start.id_for_label }}">Период с{{ dashboard_form.start }}{{ dashboard_form.start.errors }}</label>
-<label for="{{ dashboard_form.end.id_for_label }}">По{{ dashboard_form.end }}{{ dashboard_form.end.errors }}</label>
-<label for="{{ dashboard_form.payment_method.id_for_label }}">{{ dashboard_form.payment_method.label }}{{ dashboard_form.payment_method }}{{ dashboard_form.payment_method.errors }}</label>
-<div class="filter-actions"><button type="submit">Применить</button><a href="{% url 'dashboard' %}">Сбросить</a></div>
-{{ dashboard_form.non_field_errors }}
-</form></details>
-{% if data_valid %}{% include 'shop/dashboard_panel.html' %}
-{% else %}<section class="card dashboard-error"><h2>Не удалось применить фильтры</h2><p>Проверьте даты и способ оплаты, затем нажмите «Применить».</p></section>{% endif %}
+    <summary>Фильтры статистики</summary>
+    <form class="dashboard-filters card" method="get" action="{% url 'dashboard' %}" aria-label="Фильтры статистики">
+        <label for="{{ dashboard_form.start.id_for_label }}">Период с{{ dashboard_form.start }}{{ dashboard_form.start.errors }}</label>
+        <label for="{{ dashboard_form.end.id_for_label }}">По{{ dashboard_form.end }}{{ dashboard_form.end.errors }}</label>
+        <label for="{{ dashboard_form.payment_method.id_for_label }}">{{ dashboard_form.payment_method.label }}{{ dashboard_form.payment_method }}{{ dashboard_form.payment_method.errors }}</label>
+        <div class="filter-actions">
+            <button type="submit">Применить</button>
+            <a href="{% url 'dashboard' %}">Сбросить</a>
+        </div>
+        {{ dashboard_form.non_field_errors }}
+    </form>
+</details>
+{% if data_valid %}
+    {% include 'shop/dashboard_panel.html' %}
+{% else %}
+    <section class="card dashboard-error">
+        <h2>Не удалось применить фильтры</h2>
+        <p>Проверьте даты и способ оплаты, затем нажмите «Применить».</p>
+    </section>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 {% if data_valid %}{{ dashboard_charts|json_script:'dashboard-data' }}<script src="/static/shop/vendor/chart.umd.js" defer></script>{% endif %}

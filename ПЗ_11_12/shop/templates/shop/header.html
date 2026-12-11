@@ -1,18 +1,21 @@
 {# единое меню разделов #}
 <div class="site-nav">
-<a class="brand" href="{% url 'index' %}">Строительный магазин</a>
-{% if user.is_authenticated %}
-<details class="nav-disclosure" open>
-<summary>Меню</summary>
-<nav class="app-menu" aria-label="Разделы магазина">
-{% if perms.shop.view_saleproduct and perms.shop.view_supplyproduct %}
-<a href="{% url 'index' %}"{% if app_section == 'reports' %} aria-current="page"{% endif %}>Отчёты</a>
-<a href="{% url 'dashboard' %}"{% if app_section == 'dashboard' %} aria-current="page"{% endif %}>Статистика</a>
-{% endif %}
-<a href="{% url 'admin:index' %}"{% if app_section == 'tables' %} aria-current="page"{% endif %}>Таблицы</a>
-</nav>
-</details>
-<span class="username">{{ user.username }}</span>
-<form class="nav-logout" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Выйти</button></form>
-{% endif %}
+    <a class="brand" href="{% url 'index' %}">Строительный магазин</a>
+    {% if user.is_authenticated %}
+        <details class="nav-disclosure" open>
+            <summary>Меню</summary>
+            <nav class="app-menu" aria-label="Разделы магазина">
+                {% if perms.shop.view_saleproduct and perms.shop.view_supplyproduct %}
+                    <a href="{% url 'index' %}"{% if app_section == 'reports' %} aria-current="page"{% endif %}>Отчёты</a>
+                    <a href="{% url 'dashboard' %}"{% if app_section == 'dashboard' %} aria-current="page"{% endif %}>Статистика</a>
+                {% endif %}
+                <a href="{% url 'admin:index' %}"{% if app_section == 'tables' %} aria-current="page"{% endif %}>Таблицы</a>
+            </nav>
+        </details>
+        <span class="username">{{ user.username }}</span>
+        <form class="nav-logout" method="post" action="{% url 'admin:logout' %}">
+            {% csrf_token %}
+            <button type="submit">Выйти</button>
+        </form>
+    {% endif %}
 </div>

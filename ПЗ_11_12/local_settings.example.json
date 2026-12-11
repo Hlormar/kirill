@@ -1,0 +1,8 @@
+{
+  "SHOP_USE_EXTERNAL_DB": "1",
+  "PGHOST": "127.0.0.1",
+  "PGPORT": "5432",
+  "PGDATABASE": "stroitelny_magazin_11_12",
+  "PGUSER": "postgres",
+  "PGPASSWORD": "postgres123"
+}

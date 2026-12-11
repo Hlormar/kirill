@@ -74,13 +74,63 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -PostgresBin 'D:\PostgreSQL\18\bin'
 ```
 
-Для передачи проекта копируйте исходные файлы, SQL-скрипты, `shop/`, `store/`, локальные шрифты и статические файлы. Каталоги `.venv`, `.runtime` и `__pycache__` не передаются: окружение и база создаются на компьютере проверяющего. Готовые примеры отчётов находятся в `Отчёты/`.
+Для передачи проекта копируйте исходные файлы, SQL-скрипты, `shop/`, `store/`, локальные шрифты и статические файлы. Каталоги `.venv`, `.runtime` и `__pycache__` не передаются: окружение и база создаются на компьютере проверяющего. Файл `local_settings.json` тоже не передаётся: он содержит пароль и настройки конкретного компьютера. Готовые примеры отчётов находятся в `Отчёты/`.
+
+### Ручная настройка подключения к БД
+
+Если `setup.ps1` не используется, подключение задаётся в файле `local_settings.json` в корне проекта рядом с `manage.py`. Файл читает `manage.py` и `store/settings.py`, поэтому переменные окружения вручную назначать не нужно.
+
+Скопируйте шаблон и укажите свои значения:
+
+```powershell
+Copy-Item .\local_settings.example.json .\local_settings.json
+```
+
+Содержимое файла:
+
+```json
+{
+  "SHOP_USE_EXTERNAL_DB": "1",
+  "PGHOST": "127.0.0.1",
+  "PGPORT": "5432",
+  "PGDATABASE": "stroitelny_magazin_11_12",
+  "PGUSER": "postgres",
+  "PGPASSWORD": "postgres123"
+}
+```
+
+Значение `SHOP_USE_EXTERNAL_DB: "1"` обязательно: без него `runserver` попытается запустить локальную базу из `.runtime/`.
+
+После заполнения файла базу нужно подготовить вручную:
+
+```powershell
+psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -c "CREATE DATABASE stroitelny_magazin_11_12;"
+psql -h 127.0.0.1 -p 5432 -U postgres -d stroitelny_magazin_11_12 -v ON_ERROR_STOP=1 -f .\database.sql
+.\.venv\Scripts\python.exe manage.py migrate --noinput
+.\.venv\Scripts\python.exe manage.py demo_users
+.\.venv\Scripts\python.exe manage.py check
+```
+
+Затем запуск:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+```
+
+Порядок выбора настроек:
+
+1. Переменные окружения, заданные в текущем терминале.
+2. Значения из `local_settings.json`.
+3. Настройки локальной базы из `.runtime/local-database.json` (создаётся `setup.ps1`).
+4. Значения по умолчанию из `store/settings.py`.
+
+Если на компьютере уже есть база, созданная через `setup.ps1`, файл `local_settings.json` не нужен: удалите его или удалите ключ `SHOP_USE_EXTERNAL_DB`, и приложение снова будет использовать локальную базу. Файл `local_settings.json` внесён в `.gitignore` и не должен попадать в репозиторий или архив с проектом.
 
 ### Как создаётся база
 
 Предметные модели связаны с уже описанными таблицами через `managed = False`. Поэтому миграции Django создают служебные таблицы, а структура и первоначальные записи магазина загружаются из `database.sql`. Этот SQL-файл включает схему и явные команды `INSERT INTO`; `schema.sql` и `data.sql` содержат те же части по отдельности и дополнительно не импортируются.
 
-Настройки подготовленной копии находятся в `.runtime/local-database.json` и имеют приоритет над переменными `PG*`. Для подключения к отдельно управляемой PostgreSQL можно установить `SHOP_USE_EXTERNAL_DB=1` и задать `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`. Это дополнительный режим; для обычной проверки достаточно `setup.ps1` и команды запуска.
+Настройки подготовленной копии находятся в `.runtime/local-database.json` и имеют приоритет над переменными `PG*` и файлом `local_settings.json`, если в них не задан `SHOP_USE_EXTERNAL_DB=1`. Для подключения к отдельно управляемой PostgreSQL установите `SHOP_USE_EXTERNAL_DB=1` и задайте `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` — в `local_settings.json` (см. раздел «Ручная настройка подключения к БД») или в переменных окружения. Это дополнительный режим; для обычной проверки достаточно `setup.ps1` и команды запуска.
 
 ### Выполнение требований задания
 

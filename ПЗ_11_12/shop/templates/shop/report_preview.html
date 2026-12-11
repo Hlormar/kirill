@@ -1,20 +1,51 @@
 {# предпросмотр данных отчёта #}
 <section class="card dataset" id="{{ data.section_id }}" aria-labelledby="{{ data.section_id }}-title">
-<h2 id="{{ data.section_id }}-title">{{ data.title }}</h2>
-{% if data.invalid_form %}
-<div class="preview-errors" role="alert">{{ data.invalid_form.non_field_errors }}{% for field in data.invalid_form %}{{ field.errors }}{% endfor %}</div>
-{% elif data.preview %}
-<p class="data-total">Строк {{ data.preview.count }} · Итого {{ data.preview.total|floatformat:"2g" }} ₽</p>
-<div class="table-scroll"><table class="data-table"><thead><tr>{% for header in data.preview.headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead><tbody>
-{% for pk, day, partner, product, quantity, price, amount in data.preview.page %}
-<tr><td>{{ pk }}</td><td>{{ day|date:"d.m.Y" }}</td><td>{{ partner }}</td><td>{{ product }}</td><td>{{ quantity|floatformat:"2g" }}</td><td>{{ price|floatformat:"2g" }}</td><td>{{ amount|floatformat:"2g" }}</td></tr>
-{% empty %}<tr><td colspan="7">По выбранным условиям записей нет.</td></tr>{% endfor %}
-</tbody></table></div>
-{% if data.preview.page.paginator.num_pages > 1 %}
-<nav class="pagination" aria-label="Страницы таблицы {{ data.title }}">
-{% if data.preview.page.has_previous %}<a href="{{ data.preview_url }}?page={{ data.preview.page.previous_page_number }}{% if data.query %}&amp;{{ data.query }}{% endif %}#{{ data.section_id }}">Предыдущая</a>{% endif %}
-<span>Страница {{ data.preview.page.number }} из {{ data.preview.page.paginator.num_pages }}</span>
-{% if data.preview.page.has_next %}<a href="{{ data.preview_url }}?page={{ data.preview.page.next_page_number }}{% if data.query %}&amp;{{ data.query }}{% endif %}#{{ data.section_id }}">Следующая</a>{% endif %}
-</nav>{% endif %}
-{% endif %}
+    <h2 id="{{ data.section_id }}-title">{{ data.title }}</h2>
+    {% if data.invalid_form %}
+        <div class="preview-errors" role="alert">
+            {{ data.invalid_form.non_field_errors }}
+            {% for field in data.invalid_form %}{{ field.errors }}{% endfor %}
+        </div>
+    {% elif data.preview %}
+        <p class="data-total">Строк {{ data.preview.count }} · Итого {{ data.preview.total|floatformat:"2g" }} ₽</p>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        {% for header in data.preview.headers %}
+                            <th scope="col">{{ header }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pk, day, partner, product, quantity, price, amount in data.preview.page %}
+                        <tr>
+                            <td>{{ pk }}</td>
+                            <td>{{ day|date:"d.m.Y" }}</td>
+                            <td>{{ partner }}</td>
+                            <td>{{ product }}</td>
+                            <td>{{ quantity|floatformat:"2g" }}</td>
+                            <td>{{ price|floatformat:"2g" }}</td>
+                            <td>{{ amount|floatformat:"2g" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7">По выбранным условиям записей нет.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if data.preview.page.paginator.num_pages > 1 %}
+            <nav class="pagination" aria-label="Страницы таблицы {{ data.title }}">
+                {% if data.preview.page.has_previous %}
+                    <a href="{{ data.preview_url }}?page={{ data.preview.page.previous_page_number }}{% if data.query %}&amp;{{ data.query }}{% endif %}#{{ data.section_id }}">Предыдущая</a>
+                {% endif %}
+                <span>Страница {{ data.preview.page.number }} из {{ data.preview.page.paginator.num_pages }}</span>
+                {% if data.preview.page.has_next %}
+                    <a href="{{ data.preview_url }}?page={{ data.preview.page.next_page_number }}{% if data.query %}&amp;{{ data.query }}{% endif %}#{{ data.section_id }}">Следующая</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
 </section>
