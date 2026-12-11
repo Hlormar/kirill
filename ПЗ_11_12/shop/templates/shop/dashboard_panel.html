@@ -8,6 +8,14 @@
     <article class="metric">
         <span>Продажи</span>
         <strong>{{ metrics.orders }}</strong>
+        <div class="payment-ratio" role="img" aria-label="Соотношение способов оплаты: безналичные {{ payment_methods.0.percent }} процентов, наличные {{ payment_methods.1.percent }} процентов">
+            <span class="payment-ratio-cashless" style="width: {{ payment_methods.0.percent }}%"></span>
+            <span class="payment-ratio-cash" style="width: {{ payment_methods.1.percent }}%"></span>
+        </div>
+        <div class="payment-ratio-labels" aria-hidden="true">
+            <span>Безналичные {{ payment_methods.0.percent }}%</span>
+            <span>Наличные {{ payment_methods.1.percent }}%</span>
+        </div>
     </article>
     <article class="metric">
         <span>Средний чек</span>
@@ -37,22 +45,21 @@
         {% endif %}
     </section>
     <section class="card payments-panel" id="payments-panel" aria-labelledby="payments-title">
-        <h2 id="payments-title">Способы оплаты</h2>
-        {% if metrics.orders %}
+        <h2 id="payments-title">Продажи и возвраты</h2>
+        {% if dashboard_charts.returns.values.0 or dashboard_charts.returns.values.1 %}
             <div class="donut-box">
-                <canvas id="payments-chart" role="img" aria-label="Распределение способов оплаты"></canvas>
+                <canvas id="payments-chart" role="img" aria-label="Соотношение продаж и возвратов"></canvas>
                 <div class="donut-center">
                     <strong>{{ metrics.orders }}</strong>
                     <span>продаж</span>
                 </div>
             </div>
-            <ul class="payment-legend">
-                {% for method in payment_methods %}
+            <ul class="payment-legend return-legend">
+                {% for method in return_summary %}
                     <li>
                         <span class="legend-dot dot-{{ forloop.counter0 }}"></span>
                         <span>{{ method.name }}</span>
-                        <strong>{{ method.percent }}%</strong>
-                        <span>{{ method.count }}</span>
+                        <strong>{{ method.count }}</strong>
                     </li>
                 {% endfor %}
             </ul>

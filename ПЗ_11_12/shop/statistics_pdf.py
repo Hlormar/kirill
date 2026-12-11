@@ -94,15 +94,16 @@ def revenue_chart(canvas, box, chart):
 
 
 def payments_chart(canvas, box, data):
-    panel(canvas, box, "Способы оплаты")
-    if not data["metrics"]["orders"]:
+    panel(canvas, box, "Продажи и возвраты")
+    summary = data["return_summary"]
+    total = sum(item["count"] for item in summary)
+    if not total:
         return empty(canvas, box)
     x, y, width, height = box
     center_x, center_y, radius = x + width / 2, y + height - 92, 43
     angle = 90
-    methods = data["payment_methods"]
-    for index, method in enumerate(methods):
-        extent = 360 * method["count"] / data["metrics"]["orders"]
+    for index, method in enumerate(summary):
+        extent = 360 * method["count"] / total
         canvas.setFillColor(PALETTE[index % len(PALETTE)])
         canvas.wedge(center_x - radius, center_y - radius, center_x + radius, center_y + radius,
                      startAng=angle, extent=extent, fill=1, stroke=0)
@@ -111,12 +112,13 @@ def payments_chart(canvas, box, data):
     canvas.circle(center_x, center_y, 30, fill=1, stroke=0)
     text(canvas, center_x, center_y + 1, data["metrics"]["orders"], 17, align="center")
     text(canvas, center_x, center_y - 12, "продаж", 7, MUTED, "center")
-    for index, method in enumerate(methods):
+    for index, method in enumerate(summary):
         baseline = y + 46 - index * 20
         canvas.setFillColor(PALETTE[index % len(PALETTE)])
         canvas.circle(x + 15, baseline + 2, 3, fill=1, stroke=0)
         text(canvas, x + 23, baseline, method["name"], 7)
-        text(canvas, x + width - 12, baseline, f'{method["percent"]}% · {method["count"]}', 7, MUTED, "right")
+        percent = round(method["count"] * 100 / total) if total else 0
+        text(canvas, x + width - 12, baseline, f'{percent}% · {method["count"]}', 7, MUTED, "right")
 
 
 def products_chart(canvas, box, chart):

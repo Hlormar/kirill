@@ -245,6 +245,13 @@ def dashboard_data(start=None, end=None, payment_method=None):
     products = list(sales.values("product_id", "product__name").annotate(
         total=Sum(sale_amount)).order_by("-total", "product_id")[:5])
     methods = list(orders.values("payment_method").annotate(total=Count("pk")).order_by("payment_method"))
+    method_counts = {row["payment_method"]: row["total"] for row in methods}
+    payment_methods = [
+        {"name": "Безналичные", "count": method_counts.get("безналичные", 0)},
+        {"name": "Наличные", "count": method_counts.get("наличные", 0)},
+    ]
+    for method in payment_methods:
+        method["percent"] = round(method["count"] * 100 / order_count) if order_count else 0
     returns = ReturnDoc.objects.all()
     if payment_method:
         returns = returns.filter(sale__payment_method=payment_method)
@@ -252,6 +259,11 @@ def dashboard_data(start=None, end=None, payment_method=None):
         returns = returns.filter(return_date__gte=start)
     if end:
         returns = returns.filter(return_date__lte=end)
+    return_count = returns.count()
+    return_summary = [
+        {"name": "Продажи", "count": order_count},
+        {"name": "Возвраты", "count": return_count},
+    ]
     daily_orders = dict(orders.values("sale_date").annotate(total=Count("pk")).values_list("sale_date", "total"))
     daily_returns = dict(returns.values("return_date").annotate(total=Count("pk")).values_list("return_date", "total"))
     activity_start = start or min((*daily_orders.keys(), *daily_returns.keys()), default=None)
@@ -289,6 +301,8 @@ def dashboard_data(start=None, end=None, payment_method=None):
                         "values": [float(row["total"]) for row in dates]},
             "payments": {"labels": [row["payment_method"].capitalize() for row in methods],
                          "values": [row["total"] for row in methods]},
+            "returns": {"labels": [item["name"] for item in return_summary],
+                         "values": [item["count"] for item in return_summary]},
             "products": {"labels": [row["product__name"] for row in products],
                          "values": [float(row["total"]) for row in products]},
             "activity": {
@@ -299,9 +313,8 @@ def dashboard_data(start=None, end=None, payment_method=None):
                 "total_returns": returns.count(),
             },
         },
-        "payment_methods": [{"name": row["payment_method"].capitalize(), "count": row["total"],
-                             "percent": round(row["total"] * 100 / order_count) if order_count else 0}
-                            for row in methods],
+        "payment_methods": payment_methods,
+        "return_summary": return_summary,
         "stock": stock_rows,
     }
 

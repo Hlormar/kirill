@@ -104,12 +104,12 @@
         new Chart(payments, {
             type: "doughnut",
             data: {
-                labels: data.payments.labels,
-                datasets: [{data: data.payments.values, backgroundColor: ["#2c7862", "#dfb458"], borderWidth: 4, borderColor: "#fff", hoverOffset: 6}],
+                labels: data.returns.labels,
+                datasets: [{data: data.returns.values, backgroundColor: ["#2c7862", "#dfb458"], borderWidth: 4, borderColor: "#fff", hoverOffset: 6}],
             },
             options: {
                 responsive: true, maintainAspectRatio: false, cutout: "74%",
-                plugins: {tooltip: {callbacks: {label: context => context.label + ": " + numbers.format(context.parsed) + " продаж"}}},
+                plugins: {tooltip: {callbacks: {label: context => context.label + ": " + numbers.format(context.parsed) + (context.dataIndex ? " возвратов" : " продаж")}}},
             },
         });
     }
