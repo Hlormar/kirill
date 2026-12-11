@@ -17,7 +17,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer, TableStyle
 
-from .models import Product, Sale, SaleProduct, SupplyProduct
+from .models import Product, ReturnDoc, Sale, SaleProduct, SupplyProduct
 
 # Отдельный поток владеет подключением и формирует готовый результат.
 executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="shop-report")
@@ -245,17 +245,23 @@ def dashboard_data(start=None, end=None, payment_method=None):
     products = list(sales.values("product_id", "product__name").annotate(
         total=Sum(sale_amount)).order_by("-total", "product_id")[:5])
     methods = list(orders.values("payment_method").annotate(total=Count("pk")).order_by("payment_method"))
+    returns = ReturnDoc.objects.all()
+    if payment_method:
+        returns = returns.filter(sale__payment_method=payment_method)
+    if start:
+        returns = returns.filter(return_date__gte=start)
+    if end:
+        returns = returns.filter(return_date__lte=end)
     daily_orders = dict(orders.values("sale_date").annotate(total=Count("pk")).values_list("sale_date", "total"))
-    heatmap = []
-    if daily_orders:
-        last_day = max(daily_orders)
-        first_day = max(min(daily_orders), last_day - timedelta(days=48))
-        heatmap.extend([None] * first_day.weekday())
-        maximum = max(daily_orders.values())
-        day = first_day
-        while day <= last_day:
-            count = daily_orders.get(day, 0)
-            heatmap.append({"date": day, "count": count, "level": max(1, round(count * 4 / maximum)) if count else 0})
+    daily_returns = dict(returns.values("return_date").annotate(total=Count("pk")).values_list("return_date", "total"))
+    activity_start = start or min((*daily_orders.keys(), *daily_returns.keys()), default=None)
+    activity_end = end or max((*daily_orders.keys(), *daily_returns.keys()), default=None)
+    activity_days = []
+    if activity_start and activity_end:
+        activity_start = max(activity_start, activity_end - timedelta(days=29))
+        day = activity_start
+        while day <= activity_end:
+            activity_days.append(day)
             day += timedelta(days=1)
     stock = list(Product.objects.raw("SELECT product_id, name, stock_quantity FROM stock ORDER BY stock_quantity, product_id LIMIT 10"))
     maximum_stock = max((row.stock_quantity for row in stock), default=0)
@@ -285,8 +291,14 @@ def dashboard_data(start=None, end=None, payment_method=None):
                          "values": [row["total"] for row in methods]},
             "products": {"labels": [row["product__name"] for row in products],
                          "values": [float(row["total"]) for row in products]},
+            "activity": {
+                "labels": [day.strftime("%d.%m") for day in activity_days],
+                "sales": [daily_orders.get(day, 0) for day in activity_days],
+                "returns": [daily_returns.get(day, 0) for day in activity_days],
+                "total_sales": order_count,
+                "total_returns": returns.count(),
+            },
         },
-        "heatmap": heatmap,
         "payment_methods": [{"name": row["payment_method"].capitalize(), "count": row["total"],
                              "percent": round(row["total"] * 100 / order_count) if order_count else 0}
                             for row in methods],

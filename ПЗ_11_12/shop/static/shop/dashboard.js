@@ -1,6 +1,6 @@
 // переключение панелей и фильтров
 (() => {
-    const compact = window.matchMedia('(max-width: 1100px), (max-height: 650px)');
+    const compact = window.matchMedia('(max-width: 1100px), (max-height: 560px)');
     const disclosure = document.querySelector('.filters-disclosure');
     const tabs = Array.from(document.querySelectorAll('[data-panel]'));
     const panels = Array.from(document.querySelectorAll('.dashboard-grid > .card'));
@@ -131,6 +131,56 @@
                 scales: {
                     y: {grid: {display: false}, ticks: {font: {size: 10}}},
                     x: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {maxTicksLimit: 4, callback: value => numbers.format(value) + " ₽"}},
+                },
+            },
+        });
+    }
+
+    const activity = document.getElementById("activity-chart");
+    if (activity) {
+        new Chart(activity, {
+            type: "bar",
+            data: {
+                labels: data.activity.labels,
+                datasets: [
+                    {
+                        label: `Продажи · ${numbers.format(data.activity.total_sales)}`,
+                        data: data.activity.sales,
+                        backgroundColor: "rgba(44,120,98,0.45)",
+                        borderColor: "#2c7862",
+                        borderWidth: 1,
+                        order: 2,
+                    },
+                    {
+                        label: `Возвраты · ${numbers.format(data.activity.total_returns)}`,
+                        data: data.activity.returns,
+                        backgroundColor: "rgba(186,98,87,0.78)",
+                        borderColor: "#ba6257",
+                        borderWidth: 1,
+                        barPercentage: 0.52,
+                        categoryPercentage: 0.82,
+                        order: 1,
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {intersect: false, mode: "index"},
+                plugins: {
+                    legend: {display: true, position: "bottom", labels: {boxWidth: 10, usePointStyle: true}},
+                    tooltip: {callbacks: {
+                        label: context => {
+                            const sales = data.activity.sales[context.dataIndex];
+                            const returns = data.activity.returns[context.dataIndex];
+                            const percent = sales ? (returns * 100 / sales).toFixed(1) : "0.0";
+                            return `${context.dataset.label.split(" · ")[0]}: ${numbers.format(context.parsed.y)}${context.datasetIndex === 1 ? ` · ${percent}% от продаж` : ""}`;
+                        },
+                    }},
+                },
+                scales: {
+                    x: {grid: {display: false}, ticks: {maxTicksLimit: 10}},
+                    y: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {precision: 0, callback: value => numbers.format(value)}},
                 },
             },
         });

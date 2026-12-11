@@ -22,7 +22,7 @@
     <button type="button" role="tab" aria-selected="true" aria-controls="revenue-panel" data-panel="revenue-panel">Выручка</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="payments-panel" data-panel="payments-panel" tabindex="-1">Оплата</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="products-panel" data-panel="products-panel" tabindex="-1">Товары</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="activity-panel" data-panel="activity-panel" tabindex="-1">Календарь</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="activity-panel" data-panel="activity-panel" tabindex="-1">Продажи и возвраты</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="stock-panel" data-panel="stock-panel" tabindex="-1">Остатки</button>
 </div>
 <div class="dashboard-grid">
@@ -71,33 +71,14 @@
         {% endif %}
     </section>
     <section class="card activity-panel" id="activity-panel" aria-labelledby="activity-title">
-        <h2 id="activity-title">Календарь продаж</h2>
-        <p class="chart-caption">Число продаж по дням · до 49 последних дней периода</p>
-        {% if heatmap %}
-            <div class="heatmap" aria-label="Календарь количества продаж">
-                <span class="weekday">Пн</span>
-                <span class="weekday">Вт</span>
-                <span class="weekday">Ср</span>
-                <span class="weekday">Чт</span>
-                <span class="weekday">Пт</span>
-                <span class="weekday">Сб</span>
-                <span class="weekday">Вс</span>
-                {% for day in heatmap %}
-                    {% if day %}
-                        <span class="heatmap-day level-{{ day.level }}" tabindex="0" title="{{ day.date|date:'d.m.Y' }} · продаж {{ day.count }}">{{ day.date|date:'d' }}</span>
-                    {% else %}
-                        <span></span>
-                    {% endif %}
-                {% endfor %}
-            </div>
-            <div class="heatmap-legend">
-                <span>Меньше</span>
-                <i class="level-0"></i>
-                <i class="level-1"></i>
-                <i class="level-2"></i>
-                <i class="level-3"></i>
-                <i class="level-4"></i>
-                <span>Больше</span>
+        <h2 id="activity-title">Продажи и возвраты</h2>
+        <p class="chart-caption">
+            За период: продаж {{ dashboard_charts.activity.total_sales }},
+            возвратов {{ dashboard_charts.activity.total_returns }}
+        </p>
+        {% if dashboard_charts.activity.labels %}
+            <div class="chart-box">
+                <canvas id="activity-chart" role="img" aria-label="Продажи и возвраты по дням"></canvas>
             </div>
         {% else %}
             <p class="chart-empty">В выбранном периоде продаж нет.</p>

@@ -136,27 +136,38 @@ def products_chart(canvas, box, chart):
         text(canvas, x + width - 12, top - 23, money(value), 7, align="right")
 
 
-def activity_chart(canvas, box, days):
-    panel(canvas, box, "Календарь продаж", "До 49 последних дней периода · дата / число продаж")
-    if not days:
+def activity_chart(canvas, box, chart):
+    panel(canvas, box, "Продажи и возвраты", f'За период: продаж {chart["total_sales"]}, возвратов {chart["total_returns"]}')
+    if not chart["labels"]:
         return empty(canvas, box)
     x, y, width, height = box
-    cell_width = (width - 24) / 7
-    rows = ceil(len(days) / 7)
-    cell_height = min(30, (height - 78) / rows)
-    for index, name in enumerate(("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")):
-        text(canvas, x + 12 + (index + .5) * cell_width, y + height - 49, name, 7, MUTED, "center")
-    for index, day in enumerate(days):
-        if day is None:
-            continue
-        cell_x = x + 12 + index % 7 * cell_width
-        cell_y = y + height - 55 - (index // 7 + 1) * cell_height
-        canvas.setFillColor(LEVELS[day["level"]])
-        canvas.roundRect(cell_x + 1, cell_y + 1, cell_width - 3, cell_height - 3, 3, fill=1, stroke=0)
-        color = colors.white if day["level"] >= 3 else INK
-        label = f'{day["date"]:%d.%m} / {day["count"]}'
-        text(canvas, cell_x + cell_width / 2, cell_y + cell_height / 2 - 2, label, 6.5, color, "center")
-    text(canvas, x + 12, y + 10, "Светлее - меньше продаж, темнее - больше", 6.5, MUTED)
+    labels, sales, returns = chart["labels"], chart["sales"], chart["returns"]
+    left, bottom, plot_width, plot_height = x + 30, y + 30, width - 42, height - 82
+    maximum = max([*sales, *returns], default=1) or 1
+    for index in range(5):
+        grid_y = bottom + plot_height * index / 4
+        canvas.setStrokeColor(BORDER)
+        canvas.setLineWidth(.4)
+        canvas.line(left, grid_y, left + plot_width, grid_y)
+        text(canvas, left - 5, grid_y - 2, f"{maximum * index / 4:,.0f}".replace(",", " "), 6, MUTED, "right")
+    slot = plot_width / len(labels)
+    for index, label in enumerate(labels):
+        center = left + slot * (index + .5)
+        sale_width = max(1, slot * .72)
+        return_width = max(1, slot * .38)
+        canvas.setFillColor(colors.HexColor("#8dbbaa"))
+        canvas.rect(center - sale_width / 2, bottom, sale_width, plot_height * sales[index] / maximum, fill=1, stroke=0)
+        canvas.setFillColor(colors.HexColor("#ba6257"))
+        canvas.rect(center - return_width / 2, bottom, return_width, plot_height * returns[index] / maximum, fill=1, stroke=0)
+    indexes = sorted({round(index * (len(labels) - 1) / 4) for index in range(min(5, len(labels)))})
+    for index in indexes:
+        text(canvas, left + slot * (index + .5), bottom - 14, labels[index], 6, MUTED, "center")
+    canvas.setFillColor(colors.HexColor("#8dbbaa"))
+    canvas.rect(x + 12, y + 10, 7, 7, fill=1, stroke=0)
+    text(canvas, x + 23, y + 10, f'Продажи · {chart["total_sales"]}', 6.5, MUTED)
+    canvas.setFillColor(colors.HexColor("#ba6257"))
+    canvas.rect(x + 105, y + 10, 7, 7, fill=1, stroke=0)
+    text(canvas, x + 116, y + 10, f'Возвраты · {chart["total_returns"]}', 6.5, MUTED)
 
 
 def stock_table(canvas, box, rows):
@@ -207,7 +218,7 @@ def make_statistics_pdf(start=None, end=None, payment_method=None):
     revenue_chart(canvas, (24, 238, 340, 207), data["dashboard_charts"]["revenue"])
     payments_chart(canvas, (374, 238, 180, 207), data)
     products_chart(canvas, (564, 238, content_width - 540, 207), data["dashboard_charts"]["products"])
-    activity_chart(canvas, (24, 30, 310, 196), data["heatmap"])
+    activity_chart(canvas, (24, 30, 310, 196), data["dashboard_charts"]["activity"])
     stock_table(canvas, (344, 30, content_width - 320, 196), data["stock"])
     text(canvas, 24, 15, "Показатели продаж учитывают выбранные фильтры. Остатки рассчитаны по всем складским операциям.", 6.5, MUTED)
     text(canvas, width - 24, 15, "1 / 1", 6.5, MUTED, "right")
