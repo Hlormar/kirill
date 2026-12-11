@@ -122,7 +122,7 @@ def payments_chart(canvas, box, data):
 
 
 def products_chart(canvas, box, chart):
-    panel(canvas, box, "Топ-5 категорий по выручке", "Суммы продаж, ₽")
+    panel(canvas, box, "Топ 5 категорий товаров по выручке", "Суммы продаж, ₽")
     if not chart["values"]:
         return empty(canvas, box)
     x, y, width, height = box
@@ -172,24 +172,21 @@ def activity_chart(canvas, box, chart):
     text(canvas, x + 116, y + 10, f'Возвраты · {chart["total_returns"]}', 6.5, MUTED)
 
 
-def stock_table(canvas, box, rows):
-    panel(canvas, box, "Контроль остатков", "10 товаров с наименьшим остатком · на текущий момент")
+def employees_chart(canvas, box, chart):
+    panel(canvas, box, "Продажи по сотрудникам", "Выручка за выбранный период, ₽")
+    if not chart["values"]:
+        return empty(canvas, box)
     x, y, width, height = box
-    top = y + height - 49
-    text(canvas, x + 12, top, "Товар", 7, MUTED)
-    text(canvas, x + width - 100, top, "Остаток", 7, MUTED, "right")
-    text(canvas, x + width - 12, top, "Статус", 7, MUTED, "right")
-    if not rows:
-        text(canvas, x + 12, top - 20, "Товаров нет.", 8, MUTED)
-    for index, row in enumerate(rows):
-        baseline = top - 15 - index * 13
-        paragraph(canvas, x + 12, baseline + 7, row["name"], width - 188, 6.5, 6.5)
-        text(canvas, x + width - 100, baseline, row["quantity"], 7, align="right")
-        color = {"good": GREEN, "warning": colors.HexColor("#855b10"), "danger": colors.HexColor("#913c33")}[row["tone"]]
-        text(canvas, x + width - 12, baseline, row["status"], 7, color, "right")
-        canvas.setStrokeColor(BORDER)
-        canvas.setLineWidth(.3)
-        canvas.line(x + 12, baseline - 4, x + width - 12, baseline - 4)
+    maximum = max(chart["values"]) or 1
+    for index, (name, value) in enumerate(zip(chart["labels"], chart["values"])):
+        top = y + height - 46 - index * 30
+        paragraph(canvas, x + 12, top, name, width - 24, 7, 8)
+        canvas.setFillColor(colors.HexColor("#edf3ee"))
+        canvas.roundRect(x + 12, top - 23, width - 90, 4, 2, fill=1, stroke=0)
+        canvas.setFillColor(GREEN)
+        bar_width = max(1, (width - 90) * value / maximum)
+        canvas.roundRect(x + 12, top - 23, bar_width, 4, min(2, bar_width / 2), fill=1, stroke=0)
+        text(canvas, x + width - 12, top - 23, money(value), 7, align="right")
 
 
 def make_statistics_pdf(start=None, end=None, payment_method=None):
@@ -221,8 +218,8 @@ def make_statistics_pdf(start=None, end=None, payment_method=None):
     payments_chart(canvas, (374, 238, 180, 207), data)
     products_chart(canvas, (564, 238, content_width - 540, 207), data["dashboard_charts"]["products"])
     activity_chart(canvas, (24, 30, 310, 196), data["dashboard_charts"]["activity"])
-    stock_table(canvas, (344, 30, content_width - 320, 196), data["stock"])
-    text(canvas, 24, 15, "Показатели продаж учитывают выбранные фильтры. Остатки рассчитаны по всем складским операциям.", 6.5, MUTED)
+    employees_chart(canvas, (344, 30, content_width - 320, 196), data["dashboard_charts"]["employees"])
+    text(canvas, 24, 15, "Продажи, категории и сотрудники рассчитаны с учётом выбранных фильтров.", 6.5, MUTED)
     text(canvas, width - 24, 15, "1 / 1", 6.5, MUTED, "right")
     canvas.showPage()
     canvas.save()

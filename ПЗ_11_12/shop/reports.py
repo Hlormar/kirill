@@ -17,7 +17,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer, TableStyle
 
-from .models import Product, ReturnDoc, Sale, SaleProduct, SupplyProduct
+from .models import ReturnDoc, Sale, SaleProduct, SupplyProduct
 
 # Отдельный поток владеет подключением и формирует готовый результат.
 executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="shop-report")
@@ -249,6 +249,10 @@ def dashboard_data(start=None, end=None, payment_method=None):
     dates = list(sales.values("sale__sale_date").annotate(total=Sum(sale_amount)).order_by("sale__sale_date"))
     products = list(sales.values("product__category__name").annotate(
         total=Sum(sale_amount)).order_by("-total", "product__category__name")[:5])
+    employees = list(sales.values(
+        "sale__employee_id", "sale__employee__surname", "sale__employee__first_name",
+        "sale__employee__patronymic",
+    ).annotate(total=Sum(sale_amount)).order_by("-total", "sale__employee_id")[:5])
     methods = list(period_orders.values("payment_method").annotate(total=Count("pk")).order_by("payment_method"))
     period_order_count = sum(row["total"] for row in methods)
     method_counts = {row["payment_method"]: row["total"] for row in methods}
@@ -281,18 +285,6 @@ def dashboard_data(start=None, end=None, payment_method=None):
         while day <= activity_end:
             activity_days.append(day)
             day += timedelta(days=1)
-    stock = list(Product.objects.raw("SELECT product_id, name, stock_quantity FROM stock ORDER BY stock_quantity, product_id LIMIT 10"))
-    maximum_stock = max((row.stock_quantity for row in stock), default=0)
-    stock_rows = []
-    for row in stock:
-        status = "В наличии"
-        tone = "good"
-        if row.stock_quantity <= 0:
-            status, tone = "Нет остатка", "danger"
-        elif row.stock_quantity < 20:
-            status, tone = "Мало", "warning"
-        stock_rows.append({"name": row.name, "quantity": money(row.stock_quantity), "status": status, "tone": tone,
-                           "percent": max(0, float(row.stock_quantity * 100 / maximum_stock)) if maximum_stock > 0 else 0})
     since = start or min(daily_orders, default=None)
     until = end or max(daily_orders, default=None)
     period = f"{since:%d.%m.%Y} — {until:%d.%m.%Y}" if since and until else "За всё время"
@@ -311,6 +303,10 @@ def dashboard_data(start=None, end=None, payment_method=None):
                          "values": [item["count"] for item in return_summary]},
             "products": {"labels": [row["product__category__name"] for row in products],
                          "values": [float(row["total"]) for row in products]},
+            "employees": {
+                "labels": [" ".join(filter(None, (row["sale__employee__surname"], row["sale__employee__first_name"], row["sale__employee__patronymic"]))) for row in employees],
+                "values": [float(row["total"]) for row in employees],
+            },
             "activity": {
                 "labels": [day.strftime("%d.%m") for day in activity_days],
                 "sales": [daily_orders.get(day, 0) for day in activity_days],
@@ -321,7 +317,6 @@ def dashboard_data(start=None, end=None, payment_method=None):
         },
         "payment_methods": payment_methods,
         "return_summary": return_summary,
-        "stock": stock_rows,
     }
 
 

@@ -17,7 +17,6 @@
             if (compact.matches) panel.setAttribute('aria-hidden', String(!selected));
             else panel.removeAttribute('aria-hidden');
         });
-        requestAnimationFrame(showStock);
     }
     function layout() {
         selectPanel(tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.dataset.panel || 'revenue-panel');
@@ -35,30 +34,6 @@
     });
     compact.addEventListener('change', layout);
     layout();
-    const rows = Array.from(document.querySelectorAll('[data-stock-row]'));
-    const previous = document.querySelector('[data-stock-prev]');
-    const next = document.querySelector('[data-stock-next]');
-    const counter = document.querySelector('[data-stock-page]');
-    const stockWrapper = document.querySelector('.stock-table-wrapper');
-    let page = 0;
-    let pageSize = 5;
-    function showStock() {
-        if (stockWrapper?.clientHeight && rows.length) {
-            const header = stockWrapper.querySelector('thead').getBoundingClientRect().height;
-            const rowHeight = rows.find(row => !row.hidden)?.getBoundingClientRect().height || 24;
-            pageSize = Math.max(1, Math.min(5, Math.floor((stockWrapper.clientHeight - header) / rowHeight)));
-        }
-        page = Math.min(page, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
-        const start = page * pageSize;
-        rows.forEach((row, i) => { row.hidden = i < start || i >= start + pageSize; });
-        if (previous) previous.disabled = page === 0;
-        if (next) next.disabled = start + pageSize >= rows.length;
-        if (counter) counter.textContent = `${start + 1}–${Math.min(start + pageSize, rows.length)} из ${rows.length}`;
-    }
-    previous?.addEventListener('click', () => { page--; showStock(); });
-    next?.addEventListener('click', () => { page++; showStock(); });
-    if (rows.length) showStock();
-    if (stockWrapper) new ResizeObserver(showStock).observe(stockWrapper);
 })();
 // построение диаграмм
 (() => {
@@ -180,6 +155,34 @@
                 scales: {
                     x: {grid: {display: false}, ticks: {maxTicksLimit: 10}},
                     y: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {precision: 0, callback: value => numbers.format(value)}},
+                },
+            },
+        });
+    }
+
+    const employees = document.getElementById("employees-chart");
+    if (employees) {
+        new Chart(employees, {
+            type: "bar",
+            data: {
+                labels: data.employees.labels.map(label => label.length > 24 ? label.slice(0, 23) + "…" : label),
+                datasets: [{
+                    label: "Выручка",
+                    data: data.employees.values,
+                    backgroundColor: ["#2c7862", "#448d75", "#60a18a", "#86b7a4", "#aecdbf"],
+                    borderRadius: 5,
+                    barThickness: 22,
+                }],
+            },
+            options: {
+                indexAxis: "y", responsive: true, maintainAspectRatio: false,
+                plugins: {tooltip: {callbacks: {
+                    title: contexts => data.employees.labels[contexts[0].dataIndex],
+                    label: context => rubles.format(context.parsed.x),
+                }}},
+                scales: {
+                    y: {grid: {display: false}, ticks: {font: {size: 10}}},
+                    x: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {maxTicksLimit: 4, callback: value => numbers.format(value) + " ₽"}},
                 },
             },
         });

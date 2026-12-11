@@ -31,7 +31,7 @@
     <button type="button" role="tab" aria-selected="false" aria-controls="payments-panel" data-panel="payments-panel" tabindex="-1">Оплата</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="products-panel" data-panel="products-panel" tabindex="-1">Категории</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="activity-panel" data-panel="activity-panel" tabindex="-1">Продажи и возвраты</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="stock-panel" data-panel="stock-panel" tabindex="-1">Остатки</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="employees-panel" data-panel="employees-panel" tabindex="-1">Сотрудники</button>
 </div>
 <div class="dashboard-grid">
     <section class="card revenue-panel is-active" id="revenue-panel" aria-labelledby="revenue-title">
@@ -68,7 +68,7 @@
         {% endif %}
     </section>
     <section class="card products-panel" id="products-panel" aria-labelledby="products-title">
-        <h2 id="products-title">Топ-5 категорий по выручке</h2>
+        <h2 id="products-title">Топ 5 категорий товаров по выручке</h2>
         {% if dashboard_charts.products.labels %}
             <div class="chart-box">
                 <canvas id="products-chart" role="img" aria-label="Категории с наибольшей выручкой"></canvas>
@@ -91,46 +91,14 @@
             <p class="chart-empty">В выбранном периоде продаж нет.</p>
         {% endif %}
     </section>
-    <section class="card stock-panel" id="stock-panel" aria-labelledby="stock-title">
-        <h2 id="stock-title">Контроль остатков</h2>
-        <p class="chart-caption">10 товаров с наименьшим остатком · на текущий момент</p>
-        <div class="stock-table-wrapper">
-            <table class="stock-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Товар</th>
-                        <th scope="col">Остаток</th>
-                        <th scope="col">Статус</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in stock %}
-                        <tr data-stock-row {% if forloop.counter > 5 %}hidden{% endif %}>
-                            <td title="{{ item.name }}">{{ item.name }}</td>
-                            <td>
-                                <div class="stock-quantity">
-                                    <span>{{ item.quantity }}</span>
-                                    <div class="stock-track">
-                                        <span class="stock-fill {{ item.tone }}" style="width:{{ item.percent|unlocalize }}%"></span>
-                                    </div>
-                                </div>
-                            </td>
-                            <td><span class="stock-status {{ item.tone }}">{{ item.status }}</span></td>
-                        </tr>
-                    {% empty %}
-                        <tr>
-                            <td colspan="3">Товаров нет.</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% if stock %}
-            <div class="stock-pagination">
-                <button type="button" class="secondary" data-stock-prev aria-label="Предыдущие товары" disabled>←</button>
-                <span data-stock-page>1–{{ stock|slice:":5"|length }} из {{ stock|length }}</span>
-                <button type="button" class="secondary" data-stock-next aria-label="Следующие товары" {% if stock|length <= 5 %}disabled{% endif %}>→</button>
+    <section class="card employees-panel" id="employees-panel" aria-labelledby="employees-title">
+        <h2 id="employees-title">Продажи по сотрудникам</h2>
+        {% if dashboard_charts.employees.labels %}
+            <div class="chart-box">
+                <canvas id="employees-chart" role="img" aria-label="Продажи по сотрудникам"></canvas>
             </div>
+        {% else %}
+            <p class="chart-empty">В выбранном периоде продаж нет.</p>
         {% endif %}
     </section>
 </div>
