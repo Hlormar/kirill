@@ -153,7 +153,7 @@ def products_chart(canvas, box, chart, page=1, order="desc"):
 
 
 def activity_chart(canvas, box, chart):
-    panel(canvas, box, "Продажи и возвраты", f'За период: продаж {chart["total_sales"]}, возвратов {chart["total_returns"]}')
+    panel(canvas, box, "Продажи и возвраты (последний месяц периода)", f'За период: продаж {chart["total_sales"]}, возвратов {chart["total_returns"]}')
     if not chart["labels"]:
         return empty(canvas, box)
     x, y, width, height = box
@@ -178,12 +178,14 @@ def activity_chart(canvas, box, chart):
     indexes = sorted({round(index * (len(labels) - 1) / 4) for index in range(min(5, len(labels)))})
     for index in indexes:
         text(canvas, left + slot * (index + .5), bottom - 14, labels[index], 6, MUTED, "center")
+    # Keep the legend below the date labels so they cannot overlap in the PDF.
+    legend_y = y + 3
     canvas.setFillColor(colors.HexColor("#8dbbaa"))
-    canvas.rect(x + 12, y + 10, 7, 7, fill=1, stroke=0)
-    text(canvas, x + 23, y + 10, f'Продажи · {chart["total_sales"]}', 6.5, MUTED)
+    canvas.rect(x + 12, legend_y, 7, 7, fill=1, stroke=0)
+    text(canvas, x + 23, legend_y, f'Продажи · {chart["total_sales"]}', 6.5, MUTED)
     canvas.setFillColor(colors.HexColor("#ba6257"))
-    canvas.rect(x + 105, y + 10, 7, 7, fill=1, stroke=0)
-    text(canvas, x + 116, y + 10, f'Возвраты · {chart["total_returns"]}', 6.5, MUTED)
+    canvas.rect(x + 105, legend_y, 7, 7, fill=1, stroke=0)
+    text(canvas, x + 116, legend_y, f'Возвраты · {chart["total_returns"]}', 6.5, MUTED)
 
 
 def employees_chart(canvas, box, chart, page=1, order="desc"):
@@ -235,8 +237,6 @@ def make_statistics_pdf(start=None, end=None, payment_method=None, products_page
     products_chart(canvas, (564, 238, content_width - 540, 207), data["dashboard_charts"]["products"], products_page, products_order)
     activity_chart(canvas, (24, 30, 310, 196), data["dashboard_charts"]["activity"])
     employees_chart(canvas, (344, 30, content_width - 320, 196), data["dashboard_charts"]["employees"], employees_page, employees_order)
-    text(canvas, 24, 15, "Продажи, категории и сотрудники рассчитаны с учётом выбранных фильтров.", 6.5, MUTED)
-    text(canvas, width - 24, 15, "1 / 1", 6.5, MUTED, "right")
     canvas.showPage()
     canvas.save()
     return output.getvalue()
