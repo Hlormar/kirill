@@ -117,9 +117,27 @@ def dashboard_export(request):
     return dashboard_response(request, export=True)
 
 
+def dashboard_chart_state(request):
+    """Normalize chart page/order query parameters shared by screen and PDF."""
+    def page(name):
+        try:
+            return min(25, max(1, int(request.GET.get(name, "1"))))
+        except (TypeError, ValueError):
+            return 1
+
+    return {
+        "products_page": page("dash-products-page"),
+        "products_order": "asc" if request.GET.get("dash-products-order") == "asc" else "desc",
+        "employees_page": page("dash-employees-page"),
+        "employees_order": "asc" if request.GET.get("dash-employees-order") == "asc" else "desc",
+    }
+
+
 def dashboard_response(request, export=False):
     keys = ("dash-start", "dash-end", "dash-payment_method")
-    initial = {"start": None, "end": None, "payment_method": ""}
+    chart_state = dashboard_chart_state(request)
+    # An empty reset URL opens the default period from the first and last sale dates.
+    initial = in_worker(dashboard_bounds)
     form = DashboardFilters(request.GET if any(key in request.GET for key in keys) else None,
                             prefix="dash", initial=initial)
     valid = not form.is_bound or form.is_valid()
@@ -127,14 +145,21 @@ def dashboard_response(request, export=False):
     if valid:
         filters = form.cleaned_data if form.is_bound else initial
         if export:
-            content = in_worker(make_statistics_pdf, **filters)
+            content = in_worker(make_statistics_pdf, **filters, **chart_state)
             return HttpResponse(content, content_type="application/pdf", headers={
                 "Content-Disposition": 'attachment; filename="statistics.pdf"',
                 "Cache-Control": "private, no-store",
             })
         context.update(in_worker(dashboard_data, filters.get("start"), filters.get("end"), filters.get("payment_method")))
+        context.update(chart_state)
         context["payment_label"] = dict(DashboardFilters.base_fields["payment_method"].choices).get(filters.get("payment_method") or "", "Все способы оплаты")
-        query = urlencode({"dash-" + key: value if value is not None else "" for key, value in filters.items()})
+        query = urlencode({
+            **{"dash-" + key: value if value is not None else "" for key, value in filters.items()},
+            "dash-products-page": chart_state["products_page"],
+            "dash-products-order": chart_state["products_order"],
+            "dash-employees-page": chart_state["employees_page"],
+            "dash-employees-order": chart_state["employees_order"],
+        })
         context["statistics_export_url"] = reverse("dashboard_export") + "?" + query
     return render(request, "shop/dashboard.html", context, status=200 if valid else 400)
 

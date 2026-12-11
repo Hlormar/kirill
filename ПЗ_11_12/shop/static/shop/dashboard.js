@@ -40,6 +40,16 @@
     const node = document.getElementById("dashboard-data");
     if (!node) return;
     const data = JSON.parse(node.textContent);
+    // Keep pagination and sort state in the PDF link so export matches the open charts.
+    const exportLink = document.querySelector('.statistics-actions a[href*="dashboard/export"]');
+    const query = new URLSearchParams(window.location.search);
+    function updateExportUrl(name, value) {
+        if (!exportLink) return;
+        query.set(name, value);
+        const url = new URL(exportLink.href, window.location.origin);
+        query.forEach((item, key) => url.searchParams.set(key, item));
+        exportLink.href = url.toString();
+    }
     const rubles = new Intl.NumberFormat("ru-RU", {style: "currency", currency: "RUB", maximumFractionDigits: 0});
     const numbers = new Intl.NumberFormat("ru-RU");
     Chart.defaults.font.family = "Inter, system-ui, sans-serif";
@@ -90,24 +100,56 @@
 
     const products = document.getElementById("products-chart");
     if (products) {
-        new Chart(products, {
-            type: "bar",
-            data: {
-                labels: data.products.labels.map(label => label.length > 18 ? label.slice(0, 17) + "…" : label),
-                datasets: [{data: data.products.values, backgroundColor: ["#2c7862", "#448d75", "#60a18a", "#86b7a4", "#aecdbf"], borderRadius: 5, barThickness: 22}],
-            },
-            options: {
-                indexAxis: "y", responsive: true, maintainAspectRatio: false,
-                plugins: {tooltip: {callbacks: {
-                    title: contexts => data.products.labels[contexts[0].dataIndex],
-                    label: context => rubles.format(context.parsed.x),
-                }}},
-                scales: {
-                    y: {grid: {display: false}, ticks: {font: {size: 10}}},
-                    x: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {maxTicksLimit: 4, callback: value => numbers.format(value) + " ₽"}},
+        const previous = document.querySelector("[data-products-prev]");
+        const next = document.querySelector("[data-products-next]");
+        const counter = document.querySelector("[data-products-page]");
+        const sort = document.querySelector("[data-products-sort]");
+        const pageSize = 5;
+        let page = Math.max(1, Number(query.get("dash-products-page") || 1));
+        let descending = query.get("dash-products-order") !== "asc";
+        let productChart;
+        function renderProducts() {
+            const indexes = data.products.labels.map((_, index) => index).sort((left, right) => {
+                const difference = data.products.values[right] - data.products.values[left];
+                return (descending ? difference : -difference) || data.products.labels[left].localeCompare(data.products.labels[right], "ru");
+            });
+            const pages = Math.min(25, Math.max(1, Math.ceil(indexes.length / pageSize)));
+            // Sorting must keep the currently opened page; clamp only invalid values.
+            page = Math.max(1, Math.min(page, pages));
+            const visible = indexes.slice((page - 1) * pageSize, page * pageSize);
+            productChart?.destroy();
+            productChart = new Chart(products, {
+                type: "bar",
+                data: {
+                    labels: visible.map(index => data.products.labels[index].length > 18 ? data.products.labels[index].slice(0, 17) + "…" : data.products.labels[index]),
+                    datasets: [{data: visible.map(index => data.products.values[index]), backgroundColor: ["#2c7862", "#448d75", "#60a18a", "#86b7a4", "#aecdbf"], borderRadius: 5, barThickness: 22}],
                 },
-            },
-        });
+                options: {
+                    indexAxis: "y", responsive: true, maintainAspectRatio: false,
+                    plugins: {tooltip: {callbacks: {
+                        title: contexts => data.products.labels[visible[contexts[0].dataIndex]],
+                        label: context => rubles.format(context.parsed.x),
+                    }}},
+                    scales: {
+                        y: {grid: {display: false}, ticks: {font: {size: 10}}},
+                        x: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {maxTicksLimit: 4, callback: value => numbers.format(value) + " ₽"}},
+                    },
+                },
+            });
+            previous.disabled = page === 1;
+            next.disabled = page === pages;
+            counter.max = pages;
+            counter.value = page;
+            document.querySelector("[data-products-pages]").textContent = pages;
+            updateExportUrl("dash-products-page", page);
+            updateExportUrl("dash-products-order", descending ? "desc" : "asc");
+            sort.setAttribute("aria-label", descending ? "Сортировать категории по возрастанию" : "Сортировать категории по убыванию");
+        }
+        previous.addEventListener("click", () => { page = Math.max(1, page - 1); renderProducts(); });
+        next.addEventListener("click", () => { page = Math.min(25, page + 1); renderProducts(); });
+        counter.addEventListener("change", () => { page = Math.max(1, Math.min(25, Number(counter.value) || 1)); renderProducts(); });
+        sort.addEventListener("click", () => { descending = !descending; renderProducts(); });
+        renderProducts();
     }
 
     const activity = document.getElementById("activity-chart");
@@ -162,29 +204,55 @@
 
     const employees = document.getElementById("employees-chart");
     if (employees) {
-        new Chart(employees, {
-            type: "bar",
-            data: {
-                labels: data.employees.labels.map(label => label.length > 24 ? label.slice(0, 23) + "…" : label),
-                datasets: [{
-                    label: "Количество продаж",
-                    data: data.employees.values,
-                    backgroundColor: ["#2c7862", "#448d75", "#60a18a", "#86b7a4", "#aecdbf"],
-                    borderRadius: 5,
-                    barThickness: 22,
-                }],
-            },
-            options: {
-                indexAxis: "y", responsive: true, maintainAspectRatio: false,
-                plugins: {tooltip: {callbacks: {
-                    title: contexts => data.employees.labels[contexts[0].dataIndex],
-                    label: context => `${numbers.format(context.parsed.x)} продаж`,
-                }}},
-                scales: {
-                    y: {grid: {display: false}, ticks: {font: {size: 10}}},
-                    x: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {maxTicksLimit: 4, callback: value => numbers.format(value)}},
+        const previous = document.querySelector("[data-employees-prev]");
+        const next = document.querySelector("[data-employees-next]");
+        const counter = document.querySelector("[data-employees-page]");
+        const sort = document.querySelector("[data-employees-sort]");
+        const pageSize = 5;
+        let page = Math.max(1, Number(query.get("dash-employees-page") || 1));
+        let descending = query.get("dash-employees-order") !== "asc";
+        let employeeChart;
+        function renderEmployees() {
+            const indexes = data.employees.labels.map((_, index) => index).sort((left, right) => {
+                const difference = data.employees.values[right] - data.employees.values[left];
+                return (descending ? difference : -difference) || data.employees.labels[left].localeCompare(data.employees.labels[right], "ru");
+            });
+            const pages = Math.min(25, Math.max(1, Math.ceil(indexes.length / pageSize)));
+            // Sorting must keep the currently opened page; clamp only invalid values.
+            page = Math.max(1, Math.min(page, pages));
+            const visible = indexes.slice((page - 1) * pageSize, page * pageSize);
+            employeeChart?.destroy();
+            employeeChart = new Chart(employees, {
+                type: "bar",
+                data: {
+                    labels: visible.map(index => data.employees.labels[index].length > 24 ? data.employees.labels[index].slice(0, 23) + "…" : data.employees.labels[index]),
+                    datasets: [{label: "Количество продаж", data: visible.map(index => data.employees.values[index]), backgroundColor: ["#2c7862", "#448d75", "#60a18a", "#86b7a4", "#aecdbf"], borderRadius: 5, barThickness: 22}],
                 },
-            },
-        });
+                options: {
+                    indexAxis: "y", responsive: true, maintainAspectRatio: false,
+                    plugins: {tooltip: {callbacks: {
+                        title: contexts => data.employees.labels[visible[contexts[0].dataIndex]],
+                        label: context => `${numbers.format(context.parsed.x)} продаж`,
+                    }}},
+                    scales: {
+                        y: {grid: {display: false}, ticks: {font: {size: 10}}},
+                        x: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {maxTicksLimit: 4, callback: value => numbers.format(value)}},
+                    },
+                },
+            });
+            previous.disabled = page === 1;
+            next.disabled = page === pages;
+            counter.max = pages;
+            counter.value = page;
+            document.querySelector("[data-employees-pages]").textContent = pages;
+            updateExportUrl("dash-employees-page", page);
+            updateExportUrl("dash-employees-order", descending ? "desc" : "asc");
+            sort.setAttribute("aria-label", descending ? "Сортировать сотрудников по возрастанию" : "Сортировать сотрудников по убыванию");
+        }
+        previous.addEventListener("click", () => { page = Math.max(1, page - 1); renderEmployees(); });
+        next.addEventListener("click", () => { page = Math.min(25, page + 1); renderEmployees(); });
+        counter.addEventListener("change", () => { page = Math.max(1, Math.min(25, Number(counter.value) || 1)); renderEmployees(); });
+        sort.addEventListener("click", () => { descending = !descending; renderEmployees(); });
+        renderEmployees();
     }
 })();

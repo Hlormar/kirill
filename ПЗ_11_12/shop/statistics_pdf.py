@@ -103,6 +103,9 @@ def payments_chart(canvas, box, data):
     center_x, center_y, radius = x + width / 2, y + height - 92, 43
     angle = 90
     for index, method in enumerate(summary):
+        # ReportLab cannot draw a zero-degree wedge; omit empty series.
+        if not method["count"]:
+            continue
         extent = 360 * method["count"] / total
         canvas.setFillColor(PALETTE[index % len(PALETTE)])
         canvas.wedge(center_x - radius, center_y - radius, center_x + radius, center_y + radius,
@@ -121,13 +124,24 @@ def payments_chart(canvas, box, data):
         text(canvas, x + width - 12, baseline, f'{percent}% · {method["count"]}', 7, MUTED, "right")
 
 
-def products_chart(canvas, box, chart):
-    panel(canvas, box, "Топ 5 категорий товаров по выручке", "Суммы продаж, ₽")
-    if not chart["values"]:
+def paged_chart(chart, page, order, limit=5):
+    """Apply the same bounded page/order state as the browser dashboard."""
+    direction = 1 if order == "asc" else -1
+    indexes = sorted(range(len(chart["labels"])), key=lambda index: (direction * chart["values"][index], chart["labels"][index]))
+    pages = min(25, max(1, (len(indexes) + limit - 1) // limit))
+    page = min(max(1, page), pages)
+    visible = indexes[(page - 1) * limit:page * limit]
+    return ([chart["labels"][index] for index in visible], [chart["values"][index] for index in visible], page, pages)
+
+
+def products_chart(canvas, box, chart, page=1, order="desc"):
+    labels, values, page, pages = paged_chart(chart, page, order)
+    panel(canvas, box, "Категории товаров по выручке", f"Страница {page} из {pages} · суммы продаж, ₽")
+    if not values:
         return empty(canvas, box)
     x, y, width, height = box
-    maximum = max(chart["values"]) or 1
-    for index, (name, value) in enumerate(zip(chart["labels"], chart["values"])):
+    maximum = max(values) or 1
+    for index, (name, value) in enumerate(zip(labels, values)):
         top = y + height - 46 - index * 30
         paragraph(canvas, x + 12, top, name, width - 24, 7, 8)
         canvas.setFillColor(colors.HexColor("#edf3ee"))
@@ -172,13 +186,14 @@ def activity_chart(canvas, box, chart):
     text(canvas, x + 116, y + 10, f'Возвраты · {chart["total_returns"]}', 6.5, MUTED)
 
 
-def employees_chart(canvas, box, chart):
-    panel(canvas, box, "Продажи по сотрудникам", "Количество продаж за выбранный период")
-    if not chart["values"]:
+def employees_chart(canvas, box, chart, page=1, order="desc"):
+    labels, values, page, pages = paged_chart(chart, page, order)
+    panel(canvas, box, "Продажи по сотрудникам", f"Страница {page} из {pages} · количество продаж")
+    if not values:
         return empty(canvas, box)
     x, y, width, height = box
-    maximum = max(chart["values"]) or 1
-    for index, (name, value) in enumerate(zip(chart["labels"], chart["values"])):
+    maximum = max(values) or 1
+    for index, (name, value) in enumerate(zip(labels, values)):
         top = y + height - 46 - index * 30
         paragraph(canvas, x + 12, top, name, width - 24, 7, 8)
         canvas.setFillColor(colors.HexColor("#edf3ee"))
@@ -189,7 +204,8 @@ def employees_chart(canvas, box, chart):
         text(canvas, x + width - 12, top - 23, f"{value:,}".replace(",", " "), 7, align="right")
 
 
-def make_statistics_pdf(start=None, end=None, payment_method=None):
+def make_statistics_pdf(start=None, end=None, payment_method=None, products_page=1, products_order="desc",
+                        employees_page=1, employees_order="desc"):
     data = dashboard_data(start, end, payment_method)
     output = BytesIO()
     width, height = landscape(A4)
@@ -216,9 +232,9 @@ def make_statistics_pdf(start=None, end=None, payment_method=None):
         text(canvas, x + 12, 474, value, 17, colors.white if index == 0 else INK)
     revenue_chart(canvas, (24, 238, 340, 207), data["dashboard_charts"]["revenue"])
     payments_chart(canvas, (374, 238, 180, 207), data)
-    products_chart(canvas, (564, 238, content_width - 540, 207), data["dashboard_charts"]["products"])
+    products_chart(canvas, (564, 238, content_width - 540, 207), data["dashboard_charts"]["products"], products_page, products_order)
     activity_chart(canvas, (24, 30, 310, 196), data["dashboard_charts"]["activity"])
-    employees_chart(canvas, (344, 30, content_width - 320, 196), data["dashboard_charts"]["employees"])
+    employees_chart(canvas, (344, 30, content_width - 320, 196), data["dashboard_charts"]["employees"], employees_page, employees_order)
     text(canvas, 24, 15, "Продажи, категории и сотрудники рассчитаны с учётом выбранных фильтров.", 6.5, MUTED)
     text(canvas, width - 24, 15, "1 / 1", 6.5, MUTED, "right")
     canvas.showPage()

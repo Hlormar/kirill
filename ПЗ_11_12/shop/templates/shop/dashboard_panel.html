@@ -68,10 +68,23 @@
         {% endif %}
     </section>
     <section class="card products-panel" id="products-panel" aria-labelledby="products-title">
-        <h2 id="products-title">Топ 5 категорий товаров по выручке</h2>
+        <div class="panel-heading">
+            <h2 id="products-title">Категории товаров по выручке</h2>
+            {% if dashboard_charts.products.labels %}
+                <button type="button" class="chart-sort" data-products-sort aria-label="Изменить порядок сортировки категорий" title="Обратный порядок сортировки">↕</button>
+            {% endif %}
+        </div>
         {% if dashboard_charts.products.labels %}
             <div class="chart-box">
                 <canvas id="products-chart" role="img" aria-label="Категории с наибольшей выручкой"></canvas>
+            </div>
+            <div class="chart-pagination">
+                <button type="button" class="secondary" data-products-prev aria-label="Предыдущие категории" disabled>←</button>
+                <label class="chart-page-label">Страница
+                    <input type="number" min="1" max="25" value="{{ products_page }}" data-products-page aria-label="Номер страницы категорий">
+                    из <span data-products-pages>1</span>
+                </label>
+                <button type="button" class="secondary" data-products-next aria-label="Следующая страница категорий">→</button>
             </div>
         {% else %}
             <p class="chart-empty">В выбранном периоде продаж нет.</p>
@@ -92,10 +105,23 @@
         {% endif %}
     </section>
     <section class="card employees-panel" id="employees-panel" aria-labelledby="employees-title">
-        <h2 id="employees-title">Продажи по сотрудникам</h2>
+        <div class="panel-heading">
+            <h2 id="employees-title">Продажи по сотрудникам</h2>
+            {% if dashboard_charts.employees.labels %}
+                <button type="button" class="chart-sort" data-employees-sort aria-label="Изменить порядок сортировки сотрудников" title="Обратный порядок сортировки">↕</button>
+            {% endif %}
+        </div>
         {% if dashboard_charts.employees.labels %}
             <div class="chart-box">
                 <canvas id="employees-chart" role="img" aria-label="Продажи по сотрудникам"></canvas>
+            </div>
+            <div class="chart-pagination">
+                <button type="button" class="secondary" data-employees-prev aria-label="Предыдущие сотрудники" disabled>←</button>
+                <label class="chart-page-label">Страница
+                    <input type="number" min="1" max="25" value="{{ employees_page }}" data-employees-page aria-label="Номер страницы сотрудников">
+                    из <span data-employees-pages>1</span>
+                </label>
+                <button type="button" class="secondary" data-employees-next aria-label="Следующая страница сотрудников">→</button>
             </div>
         {% else %}
             <p class="chart-empty">В выбранном периоде продаж нет.</p>

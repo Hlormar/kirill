@@ -248,10 +248,10 @@ def dashboard_data(start=None, end=None, payment_method=None):
     order_count = orders.count()
     dates = list(sales.values("sale__sale_date").annotate(total=Sum(sale_amount)).order_by("sale__sale_date"))
     products = list(sales.values("product__category__name").annotate(
-        total=Sum(sale_amount)).order_by("-total", "product__category__name")[:5])
+        total=Sum(sale_amount)).order_by("-total", "product__category__name"))
     employees = list(orders.values(
         "employee_id", "employee__surname", "employee__first_name", "employee__patronymic",
-    ).annotate(total=Count("pk")).order_by("-total", "employee_id")[:5])
+    ).annotate(total=Count("pk")).order_by("-total", "employee_id"))
     methods = list(period_orders.values("payment_method").annotate(total=Count("pk")).order_by("payment_method"))
     period_order_count = sum(row["total"] for row in methods)
     method_counts = {row["payment_method"]: row["total"] for row in methods}
