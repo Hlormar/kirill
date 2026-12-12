@@ -409,7 +409,7 @@ def reference_options(model, params):
             lookup = "gte" if key == "date_from" else "lte"
             queryset = queryset.filter(**{"sale_date__" + lookup: value})
     queryset = with_related_columns(queryset, model, LOOKUP_COLUMNS[model])
-    return queryset.order_by("pk"), extra_filters
+    return queryset, extra_filters
 
 
 @login_required
@@ -431,10 +431,18 @@ def table_lookup(request, slug):
         queryset, extra_filters = reference_options(model, request.GET)
     except ValidationError as exc:
         return JsonResponse({"error": exc.messages[0]}, status=400)
-    page = Paginator(queryset, 12).get_page(request.GET.get("page"))
     cols = LOOKUP_COLUMNS[model]
+    # Сортируем всю отфильтрованную выборку до разбиения на страницы.
+    valid_fields = {field for _, field in cols}
+    sort = request.GET.get("sort", "pk")
+    if sort.removeprefix("-") not in valid_fields:
+        sort = "pk"
+    ordering = [sort] if sort.removeprefix("-") == "pk" else [sort, "pk"]
+    page = Paginator(queryset.order_by(*ordering), 12).get_page(request.GET.get("page"))
     payload = {
         "columns": [label for label, _ in cols],
+        "sort_fields": [field for _, field in cols],
+        "sort": sort,
         "rows": [{"id": obj.pk, "label": reference_label(obj), "cells": [str(value_at(obj, path)) for _, path in cols]} for obj in page.object_list],
         "page": page.number, "pages": page.paginator.num_pages, "count": page.paginator.count,
         "filters": {name: list(options) for name, options in extra_filters.items()},

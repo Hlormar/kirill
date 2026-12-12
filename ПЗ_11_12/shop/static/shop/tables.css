@@ -82,6 +82,10 @@ html:has(.lookup-dialog[open]) { overflow:hidden; }
 .lookup-header,.lookup-filters,.lookup-footer { flex:0 0 auto; }
 .lookup-table-scroll { flex:1 1 auto; min-height:110px; overflow:auto; overscroll-behavior:contain; border:1px solid #e0e9e3; border-radius:8px; }
 .lookup-table { min-width:620px; }
+.lookup-table .lookup-sort { display:inline-flex; align-items:center; justify-content:flex-start; gap:6px; background:transparent; color:inherit; border:0; border-radius:4px; padding:2px 3px; min-height:24px; font:inherit; letter-spacing:inherit; text-transform:inherit; white-space:nowrap; }
+.lookup-table .lookup-sort:hover { background:#d8e7de; color:#1d5747; }
+.lookup-sort-arrow { display:inline-flex; align-items:center; justify-content:center; width:1em; line-height:1; font-size:1.05rem; color:inherit; }
+.lookup-table th[aria-sort="none"] .lookup-sort-arrow { opacity:.55; }
 .lookup-table th:last-child,.lookup-table td:last-child { text-align:right; width:105px; }
 .lookup-table td[colspan] { text-align:center; width:auto; padding:24px 10px; }
 .lookup-choice { min-height:30px; padding:3px 9px; white-space:nowrap; }

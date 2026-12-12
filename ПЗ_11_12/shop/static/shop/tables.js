@@ -74,6 +74,7 @@
     let activeField = '';
     let currentPage = 1;
     let pageCount = 1;
+    let sort = 'pk';
     let pending;
     dialog.addEventListener('close', () => {
         if (dialog.open) return;
@@ -125,6 +126,7 @@
         pending = request;
         const params = new URLSearchParams(new FormData(searchForm));
         params.set('page', String(page));
+        params.set('sort', sort);
         const refund = document.querySelector('[data-related-id="return_field"]');
         if (activeField === 'product' && refund?.value) params.set('return_id', refund.value);
         previous.disabled = next.disabled = true;
@@ -156,14 +158,43 @@
             if (request.signal.aborted || !dialog.open) return;
             currentPage = result.page;
             pageCount = Math.max(1, result.pages);
+            sort = result.sort;
+            const focusedSort = head.contains(document.activeElement) ? document.activeElement.dataset.field : null;
             head.replaceChildren();
             const headRow = document.createElement('tr');
-            result.columns.concat(['']).forEach((title) => {
+            let nextFocus;
+            result.columns.forEach((title, index) => {
                 const cell = document.createElement('th');
-                cell.textContent = title;
+                cell.scope = 'col';
+                const field = result.sort_fields[index];
+                const direction = sort === field ? 'ascending' : sort === '-' + field ? 'descending' : 'none';
+                cell.setAttribute('aria-sort', direction);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'lookup-sort';
+                button.dataset.field = field;
+                button.setAttribute('aria-label', title + ': сортировать по ' + (direction === 'ascending' ? 'убыванию' : 'возрастанию'));
+                button.title = button.getAttribute('aria-label');
+                button.append(document.createTextNode(title));
+                const arrow = document.createElement('span');
+                arrow.className = 'lookup-sort-arrow';
+                arrow.setAttribute('aria-hidden', 'true');
+                arrow.textContent = direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕';
+                button.append(arrow);
+                button.addEventListener('click', () => {
+                    sort = sort === field ? '-' + field : field;
+                    loadRecords(1);
+                });
+                cell.append(button);
                 headRow.append(cell);
+                if (focusedSort === field) nextFocus = button;
             });
+            const actions = document.createElement('th');
+            actions.scope = 'col';
+            actions.setAttribute('aria-label', 'Действия');
+            headRow.append(actions);
             head.append(headRow);
+            nextFocus?.focus({preventScroll: true});
             body.replaceChildren();
             if (!result.rows.length) showMessage('По этим условиям записей нет.');
             result.rows.forEach((record) => {
@@ -212,6 +243,7 @@
         button.addEventListener('click', () => {
             endpoint = button.dataset.url;
             activeField = button.dataset.field;
+            sort = 'pk';
             currentPage = pageCount = 1;
             head.replaceChildren();
             count.textContent = pageLabel.textContent = '';
