@@ -9,9 +9,10 @@
 {% if field.name in relations %}
 {{ field }}<div class="related-picker"><span data-selection-label data-empty="Выберите запись">{{ relations|get_item:field.name|lookup:'label'|default:'Выберите запись' }}</span><button class="secondary" type="button" data-open-lookup data-url="{% url 'table-lookup' relations|get_item:field.name|lookup:'slug' %}" data-field="{{ field.name }}">Выбрать из таблицы</button></div>
 {% else %}{{ field }}{% endif %}
-{% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}</div>
+<div class="field-error" id="{{ field.auto_id }}_error" aria-live="polite"{% if not field.errors %} hidden{% endif %}>{% for error in field.errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+</div>{% endfor %}</div>
 <div class="form-actions"><button type="submit">Сохранить</button><a class="button secondary" href="{% url 'table-list' slug %}">Отмена</a></div>
 </form>
 {% if relations %}{% include 'shop/lookup_dialog.html' %}{% endif %}
 {% endblock %}
-{% block scripts %}<script src="/static/shop/tables.js?v=20261213-return-products" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/shop/tables.js?v=20261213-validation" defer></script>{% endblock %}

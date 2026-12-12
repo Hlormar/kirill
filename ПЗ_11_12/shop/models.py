@@ -5,15 +5,17 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 
+from .validators import validate_operation_day, validate_person_name, validate_phone, validate_text
+
 
 class Employee(models.Model):
     employee_id = models.AutoField(primary_key=True, verbose_name="№")
     position = models.ForeignKey('PositionRef', models.PROTECT, verbose_name="Должность")
-    surname = models.CharField(max_length=80, verbose_name="Фамилия")
-    first_name = models.CharField(max_length=80, verbose_name="Имя")
-    patronymic = models.CharField(max_length=80, blank=True, null=True, verbose_name="Отчество")
-    inn = models.CharField(unique=True, max_length=12, blank=True, null=True, verbose_name="ИНН", validators=[RegexValidator(r"^(?:[0-9]{10}|[0-9]{12})$", "Введите 10 или 12 цифр.")])
-    phone = models.CharField(max_length=30, blank=True, null=True, verbose_name="Телефон")
+    surname = models.CharField(max_length=80, verbose_name="Фамилия", validators=[validate_person_name])
+    first_name = models.CharField(max_length=80, verbose_name="Имя", validators=[validate_person_name])
+    patronymic = models.CharField(max_length=80, blank=True, null=True, verbose_name="Отчество", validators=[validate_person_name])
+    inn = models.CharField(unique=True, max_length=12, blank=True, null=True, verbose_name="ИНН", validators=[RegexValidator(r"\A[0-9]{12}\Z", "ИНН сотрудника должен содержать 12 цифр.")])
+    phone = models.CharField(max_length=30, blank=True, null=True, verbose_name="Телефон", validators=[validate_phone])
     hire_date = models.DateField(verbose_name="Дата приёма")
     dismissal_date = models.DateField(blank=True, null=True, verbose_name="Дата увольнения")
 
@@ -53,8 +55,8 @@ class Employee(models.Model):
 
 class PositionRef(models.Model):
     position_id = models.AutoField(primary_key=True, verbose_name="№")
-    name = models.CharField(unique=True, max_length=80, verbose_name="Наименование")
-    salary = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Оклад", validators=[MinValueValidator(Decimal("0"))])
+    name = models.CharField(unique=True, max_length=80, verbose_name="Наименование", validators=[validate_text])
+    salary = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Оклад", validators=[MinValueValidator(Decimal("0.01"))])
 
     def __str__(self):
         return self.name
@@ -70,7 +72,7 @@ class PositionRef(models.Model):
 class Product(models.Model):
     product_id = models.AutoField(primary_key=True, verbose_name="№")
     category = models.ForeignKey('ProductCategory', models.PROTECT, verbose_name="Категория")
-    name = models.CharField(max_length=160, verbose_name="Наименование")
+    name = models.CharField(max_length=160, verbose_name="Наименование", validators=[validate_text])
     price = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Цена", validators=[MinValueValidator(Decimal("0"))])
 
     def __str__(self):
@@ -87,7 +89,7 @@ class Product(models.Model):
 
 class ProductCategory(models.Model):
     category_id = models.AutoField(primary_key=True, verbose_name="№")
-    name = models.CharField(unique=True, max_length=100, verbose_name="Наименование")
+    name = models.CharField(unique=True, max_length=100, verbose_name="Наименование", validators=[validate_text])
 
     def __str__(self):
         return self.name
@@ -104,7 +106,7 @@ class ReturnDoc(models.Model):
     return_id = models.AutoField(primary_key=True, verbose_name="№")
     sale = models.ForeignKey('Sale', models.PROTECT, verbose_name="Продажа")
     employee = models.ForeignKey(Employee, models.PROTECT, verbose_name="Сотрудник")
-    return_date = models.DateField(verbose_name="Дата возврата")
+    return_date = models.DateField(verbose_name="Дата возврата", validators=[validate_operation_day])
 
     def __str__(self):
         return f"Возврат №{self.pk} от {self.return_date:%d.%m.%Y}"
@@ -145,8 +147,13 @@ class ReturnProduct(models.Model):
             raise ValidationError({"product": "Этого товара нет в выбранной продаже."})
         returned = returned_quantity(sale_id, self.product_id, exclude=self.pk)
         available = line.quantity - returned
+        errors = {}
         if self.quantity is not None and self.quantity > available:
-            raise ValidationError({"quantity": f"Доступно к возврату: {available:.2f}."})
+            errors["quantity"] = f"Доступно к возврату: {available:.2f}."
+        if self.unit_price is not None and self.unit_price > line.unit_price:
+            errors["unit_price"] = f"Цена возврата не может превышать цену в чеке ({line.unit_price:.2f} ₽)."
+        if errors:
+            raise ValidationError(errors)
 
     class Meta:
         verbose_name = 'Строка возврата'
@@ -167,7 +174,7 @@ def returned_quantity(sale_id, product_id, exclude=None):
 class Sale(models.Model):
     sale_id = models.AutoField(primary_key=True, verbose_name="№")
     employee = models.ForeignKey(Employee, models.PROTECT, verbose_name="Сотрудник")
-    sale_date = models.DateField(verbose_name="Дата продажи")
+    sale_date = models.DateField(verbose_name="Дата продажи", validators=[validate_operation_day])
     payment_method = models.CharField(max_length=20, verbose_name="Способ оплаты", choices=[("наличные", "Наличные"), ("безналичные", "Безналичные")])
     masked_card = models.CharField(max_length=25, blank=True, null=True, verbose_name="Маска карты", validators=[RegexValidator(r"^\*{4} \*{4} \*{4} [0-9]{4}$", "Формат маски: **** **** **** 1234.")])
 
@@ -211,6 +218,10 @@ class SaleProduct(models.Model):
         returned = returned_quantity(original.sale_id, original.product_id)
         if returned and (original.sale_id, original.product_id) != (self.sale_id, self.product_id):
             raise ValidationError("По этой строке уже есть возвраты. Нельзя менять продажу или товар.")
+        if returned and self.unit_price is not None and ReturnProduct.objects.filter(
+            return_field__sale_id=self.sale_id, product_id=self.product_id, unit_price__gt=self.unit_price
+        ).exists():
+            raise ValidationError({"unit_price": "Цена ниже суммы за единицу в уже оформленном возврате."})
         if self.quantity is not None and self.quantity < returned:
             raise ValidationError({"quantity": f"Уже возвращено: {returned:.2f}."})
 
@@ -225,11 +236,15 @@ class SaleProduct(models.Model):
 
 class Supplier(models.Model):
     supplier_id = models.AutoField(primary_key=True, verbose_name="№")
-    name = models.CharField(unique=True, max_length=120, verbose_name="Наименование")
+    name = models.CharField(unique=True, max_length=120, verbose_name="Наименование", validators=[validate_text])
     email = models.EmailField(unique=True, max_length=160, verbose_name="Электронная почта")
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        if self.email and Supplier.objects.filter(email__iexact=self.email).exclude(pk=self.pk).exists():
+            raise ValidationError({"email": "Этот адрес уже указан у другого поставщика."})
 
     class Meta:
         verbose_name = 'Поставщик'
@@ -242,7 +257,7 @@ class Supplier(models.Model):
 class Supply(models.Model):
     supply_id = models.AutoField(primary_key=True, verbose_name="№")
     supplier = models.ForeignKey(Supplier, models.PROTECT, verbose_name="Поставщик")
-    supply_date = models.DateField(verbose_name="Дата поставки")
+    supply_date = models.DateField(verbose_name="Дата поставки", validators=[validate_operation_day])
 
     def __str__(self):
         return f"Поставка №{self.pk} от {self.supply_date:%d.%m.%Y}"
@@ -285,8 +300,8 @@ class SupplyProduct(models.Model):
 class WriteOff(models.Model):
     write_off_id = models.AutoField(primary_key=True, verbose_name="№")
     employee = models.ForeignKey(Employee, models.PROTECT, verbose_name="Сотрудник")
-    reason = models.CharField(max_length=200, verbose_name="Причина")
-    write_off_date = models.DateField(verbose_name="Дата списания")
+    reason = models.CharField(max_length=200, verbose_name="Причина", validators=[validate_text])
+    write_off_date = models.DateField(verbose_name="Дата списания", validators=[validate_operation_day])
 
     def __str__(self):
         return f"Списание №{self.pk} от {self.write_off_date:%d.%m.%Y}"

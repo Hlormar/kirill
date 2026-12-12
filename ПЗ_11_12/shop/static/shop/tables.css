@@ -47,7 +47,7 @@
 .edit-field { display:grid; grid-template-columns:minmax(0,1fr); gap:7px; align-content:start; }
 .edit-field > label { display:block; font-weight:600; color:#253d31; }
 .edit-field > label span { color:#a13b31; margin-left:3px; }
-.edit-field.has-errors input,.edit-field.has-errors select { border-color:#b9473c; }
+.edit-field.has-errors input,.edit-field.has-errors select,.edit-field.has-errors .related-picker { border-color:#b9473c; }
 .field-error { color:#a13b31; font-size:.8rem; }
 .related-picker { display:flex; align-items:center; gap:10px; min-height:42px; padding:4px 5px 4px 12px; border:1px solid #9cac9e; border-radius:6px; background:#fff; }
 .related-picker > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#43564a; font-size:.88rem; }

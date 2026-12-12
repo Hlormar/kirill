@@ -1,0 +1,56 @@
+# проверка правил ввода без подключения к базе
+from datetime import timedelta
+
+from django.core.exceptions import ValidationError
+from django.test import SimpleTestCase
+from django.utils import timezone
+
+from . import models
+from .table_views import TABLES, make_form
+
+
+class TableValidationTests(SimpleTestCase):
+    def test_names(self):
+        for name in ("surname", "first_name", "patronymic"):
+            field = models.Employee._meta.get_field(name)
+            for value in ("Анна-Мария", "Анна Мария", "О’Нил", "Де ла Крус", "Фёдор"):
+                with self.subTest(name=name, value=value):
+                    self.assertEqual(field.clean(value, None), value)
+            for value in ("Анна2", "Иван²", "-Иван", "Анна--Мария", "Анна-", "Анна  Мария", "Имя!"):
+                with self.subTest(name=name, value=value), self.assertRaises(ValidationError):
+                    field.clean(value, None)
+        self.assertIsNone(models.Employee._meta.get_field("patronymic").clean(None, None))
+
+    def test_contacts(self):
+        for name, good, bad in (
+            ("phone", "+7 (900) 123-45-67", "8-900-abcdefg"),
+            ("inn", "000000000027", "00000000002A"),
+            ("inn", "123456789012", "1234567890"),
+        ):
+            field = models.Employee._meta.get_field(name)
+            self.assertEqual(field.clean(good, None), good)
+            with self.assertRaises(ValidationError):
+                field.clean(bad, None)
+
+    def test_descriptions(self):
+        for model in (models.Product, models.ProductCategory, models.PositionRef, models.Supplier, models.WriteOff):
+            field = model._meta.get_field("reason" if model is models.WriteOff else "name")
+            for value in ("123", "!!!", "<b>текст</b>"):
+                with self.subTest(model=model, value=value), self.assertRaises(ValidationError):
+                    field.clean(value, None)
+        models.Product._meta.get_field("name").clean("Плитка 30×30 см, 1 м²", None)
+
+    def test_decimal_input(self):
+        price = make_form(TABLES["products"]).base_fields["price"]
+        self.assertEqual(price.clean("12,50"), price.clean("12.50"))
+        for value in ("12.001", "1e4", "1_000", "NaN"):
+            with self.subTest(value=value), self.assertRaises(ValidationError):
+                price.clean(value)
+
+    def test_future_dates(self):
+        tomorrow = timezone.localdate() + timedelta(days=1)
+        for model, name in ((models.Sale, "sale_date"), (models.ReturnDoc, "return_date"),
+                            (models.Supply, "supply_date"), (models.WriteOff, "write_off_date")):
+            with self.subTest(name=name), self.assertRaises(ValidationError):
+                model._meta.get_field(name).clean(tomorrow, None)
+        models.SupplyProduct._meta.get_field("expiration_date").clean(tomorrow, None)

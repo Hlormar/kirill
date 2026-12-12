@@ -1,15 +1,18 @@
 # страницы просмотра и изменения таблиц магазина
+import re
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import F, Q
+from django.db.models import DateField, DecimalField, F, IntegerField, Q
 from django.db.models.functions import Collate, Lower
 from django.forms import modelform_factory
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.db.models.deletion import ProtectedError
 
@@ -127,7 +130,7 @@ def searchable(queryset, fields, query):
             field = model._meta.get_field(part)
             if field.is_relation:
                 model = field.remote_field.model
-        if isinstance(field, models.models.IntegerField):
+        if isinstance(field, IntegerField):
             if number is not None:
                 condition |= Q(**{field_path: number})
         else:
@@ -295,12 +298,36 @@ def related_filter_context(config, request):
     return result
 
 
+class TableDecimalField(forms.DecimalField):
+    widget = forms.TextInput
+
+    def to_python(self, value):
+        if value not in self.empty_values:
+            value = str(value).strip().replace(",", ".")
+            if not re.fullmatch(r"-?[0-9]+(?:\.[0-9]{1,2})?", value):
+                raise ValidationError("Введите число, например 12 или 12,50. После запятой допустимо до двух цифр.")
+        return super().to_python(value)
+
+
+def table_field(field, **kwargs):
+    if isinstance(field, DecimalField):
+        kwargs.update(form_class=TableDecimalField, widget=forms.TextInput(attrs={"inputmode": "decimal"}))
+    elif isinstance(field, DateField):
+        attrs = {"type": "date"}
+        if field.name in {"sale_date", "return_date", "supply_date", "write_off_date"}:
+            attrs["max"] = timezone.localdate().isoformat()
+        kwargs["widget"] = forms.DateInput(attrs=attrs, format="%Y-%m-%d")
+    elif field.name == "phone":
+        kwargs["widget"] = forms.TextInput(attrs={"type": "tel", "placeholder": "+7 (900) 123-45-67"})
+    elif field.name == "inn":
+        kwargs["widget"] = forms.TextInput(attrs={"inputmode": "numeric", "placeholder": "12 цифр"})
+    elif field.name == "masked_card":
+        kwargs["widget"] = forms.TextInput(attrs={"placeholder": "**** **** **** 1234", "autocomplete": "off"})
+    return field.formfield(**kwargs)
+
+
 def make_form(config):
-    model = config["model"]
-    return modelform_factory(model, fields="__all__", widgets={
-        field.name: forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
-        for field in model._meta.fields if isinstance(field, models.models.DateField)
-    })
+    return modelform_factory(config["model"], fields="__all__", formfield_callback=table_field)
 
 
 @login_required

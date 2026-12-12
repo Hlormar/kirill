@@ -6,6 +6,56 @@
         });
     });
 
+    const personalNames = new Set(['surname', 'first_name', 'patronymic']);
+    const nameMessage = 'Используйте буквы. Между частями допустимы пробел, дефис или апостроф.';
+    const form = document.querySelector('.edit-form');
+    form?.querySelectorAll('.edit-field').forEach(group => {
+        const field = group.querySelector('input, select');
+        const error = group.querySelector('.field-error');
+        if (!field || !error) return;
+        const control = group.querySelector('[data-open-lookup]') || field;
+        control.setAttribute('aria-describedby', error.id);
+        function showError(message) {
+            group.classList.toggle('has-errors', Boolean(message));
+            control.setAttribute('aria-invalid', String(Boolean(message)));
+            error.textContent = message;
+            error.hidden = !message;
+        }
+
+        function invalidCharacters(text) {
+            if (personalNames.has(field.name) && /[^\p{L}\p{M} '’ʼ‐‑-]/u.test(text)) return nameMessage;
+            if (field.name === 'inn' && /[^0-9]/.test(text)) return 'В ИНН допустимы только цифры.';
+            if (field.name === 'phone' && /[^0-9+() -]/.test(text)) return 'Введите телефон, например +7 (900) 123-45-67.';
+            return '';
+        }
+        field.addEventListener('beforeinput', event => {
+            if (!event.data || event.isComposing || !event.cancelable) return;
+            const message = invalidCharacters(event.data);
+            if (message) {
+                event.preventDefault();
+                showError(message);
+            }
+        });
+        function check(complete) {
+            const value = field.value.trim();
+            let message = invalidCharacters(value);
+            if (!message && complete && value) {
+                if (personalNames.has(field.name) && !/^\p{L}[\p{L}\p{M}]*(?:[ '’ʼ‐‑-]\p{L}[\p{L}\p{M}]*)*$/u.test(value)) {
+                    message = nameMessage;
+                } else if (field.name === 'inn' && value.length !== 12) {
+                    message = 'ИНН сотрудника должен содержать 12 цифр.';
+                } else if (['name', 'reason'].includes(field.name) && !/\p{L}/u.test(value)) {
+                    message = 'Добавьте текст. Одних цифр или знаков недостаточно.';
+                } else if (field.inputMode === 'decimal' && !/^[0-9]+(?:[,.][0-9]{1,2})?$/.test(value)) {
+                    message = 'Введите неотрицательное число, например 12 или 12,50.';
+                }
+            }
+            showError(message);
+        }
+        field.addEventListener('input', () => check(false));
+        field.addEventListener('change', () => check(true));
+    });
+
     const dialog = document.querySelector('#lookup-dialog');
     if (!dialog) return;
 
