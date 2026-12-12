@@ -4,7 +4,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import F, Q
+from django.db.models.functions import Collate, Lower
 from django.forms import modelform_factory
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -112,7 +113,7 @@ def searchable(queryset, fields, query):
         return queryset
     condition = Q()
     model = queryset.model
-    for field_path in fields:
+    for index, field_path in enumerate(fields):
         field = None
         for part in field_path.split("__"):
             field = model._meta.get_field(part)
@@ -122,7 +123,9 @@ def searchable(queryset, fields, query):
             if query.isdigit():
                 condition |= Q(**{field_path: int(query)})
         else:
-            condition |= Q(**{field_path + "__icontains": query})
+            alias = f"_casefold_search_{index}"
+            queryset = queryset.alias(**{alias: Lower(Collate(F(field_path), "ru-x-icu"))})
+            condition |= Q(**{alias + "__contains": query.lower()})
         model = queryset.model
     return queryset.filter(condition)
 

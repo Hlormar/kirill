@@ -71,7 +71,7 @@ def preview_data(filters, sales_page=None, supplies_page=None):
             previews[kind + "_preview"] = None
             continue
         rows = list(rows_for(kind, **filters[kind]))
-        paginator = Paginator(rows, 20)
+        paginator = Paginator(rows, 15)
         previews[kind + "_preview"] = {
             "page": paginator.get_page(page_number),
             "count": len(rows),

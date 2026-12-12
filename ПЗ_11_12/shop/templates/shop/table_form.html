@@ -15,6 +15,6 @@
 <dialog class="lookup-dialog" id="lookup-dialog" aria-labelledby="lookup-title"><div class="lookup-header"><div><h2 id="lookup-title">Выбор записи</h2><p data-lookup-count class="muted">Найдите нужную строку таблицы.</p></div><button type="button" class="secondary" data-close-lookup aria-label="Закрыть окно">Закрыть</button></div>
 <form class="lookup-filters" data-lookup-form><label>Поиск<input type="search" name="q" placeholder="Номер, фамилия или название"></label><div data-extra-filters class="lookup-extra-filters"></div><button type="submit">Найти</button></form>
 <div class="table-scroll lookup-table-scroll"><table class="record-table lookup-table"><thead data-lookup-head></thead><tbody data-lookup-body><tr><td>Введите условие поиска или выберите запись.</td></tr></tbody></table></div>
-<div class="lookup-footer"><button class="secondary" type="button" data-lookup-prev>Назад</button><span data-lookup-page></span><button class="secondary" type="button" data-lookup-next>Дальше</button></div></dialog>
+<div class="lookup-footer"><button class="secondary" type="button" data-lookup-prev>Назад</button><span data-lookup-page></span><button class="secondary" type="button" data-lookup-next>Далее</button></div></dialog>
 {% endblock %}
-{% block scripts %}<script src="/static/shop/tables.js?v=20261212-tables" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/shop/tables.js?v=20261212-loading" defer></script>{% endblock %}

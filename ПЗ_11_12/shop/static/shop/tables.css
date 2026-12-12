@@ -76,3 +76,9 @@
 .record-actions a.secondary:hover { background:#d3e7da; }
 .record-actions .danger-button { background:#fff0ed; color:#942d22; border-color:#c65b4f; }
 .record-actions .danger-button:hover { background:#ffded8; }
+
+/* фиксированный размер окна выбора не меняется во время загрузки страницы */
+.lookup-dialog { box-sizing:border-box; width:min(1200px,calc(100vw - 28px)); height:min(88dvh,850px); min-height:min(620px,88dvh); display:flex; flex-direction:column; overflow:hidden; }
+.lookup-header,.lookup-filters,.lookup-footer { flex:0 0 auto; }
+.lookup-table-scroll { flex:1 1 auto; min-height:0; max-height:none; overflow:auto; }
+@media(max-width:600px) { .lookup-dialog { height:88dvh; min-height:0; } }

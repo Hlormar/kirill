@@ -51,10 +51,13 @@
         const row = document.createElement('tr');
         const cell = document.createElement('td');
         cell.colSpan = 10;
-        cell.textContent = 'Загружаем записи…';
+        cell.textContent = 'Загрузка...';
         row.append(cell);
         body.append(row);
         loading = true;
+        body.setAttribute('aria-busy', 'true');
+        dialog.querySelector('[data-lookup-prev]').disabled = true;
+        dialog.querySelector('[data-lookup-next]').disabled = true;
     }
 
     async function loadRecords(page = 1) {
@@ -127,6 +130,9 @@
             count.textContent = 'Не удалось получить список записей.';
         } finally {
             loading = false;
+            body.removeAttribute('aria-busy');
+            dialog.querySelector('[data-lookup-prev]').disabled = currentPage <= 1;
+            dialog.querySelector('[data-lookup-next]').disabled = currentPage >= pageCount;
         }
     }
 
