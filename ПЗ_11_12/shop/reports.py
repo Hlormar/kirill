@@ -220,44 +220,50 @@ def make_docx(kind, start=None, end=None):
     return output.getvalue()
 
 
+def operation_bounds(orders, returns):
+    sales = orders.aggregate(start=Min("sale_date"), end=Max("sale_date"))
+    refunds = returns.aggregate(start=Min("return_date"), end=Max("return_date"))
+    return {
+        "start": min(filter(None, (sales["start"], refunds["start"])), default=None),
+        "end": max(filter(None, (sales["end"], refunds["end"])), default=None),
+    }
+
+
 def dashboard_bounds():
-    bounds = Sale.objects.aggregate(start=Min("sale_date"), end=Max("sale_date"))
-    return {**bounds, "payment_method": ""}
+    return {**operation_bounds(Sale.objects.all(), ReturnDoc.objects.all()), "payment_method": ""}
 
 
 def dashboard_data(start=None, end=None, payment_method=None):
     sale_amount = F("quantity") * F("unit_price")
-    sales = SaleProduct.objects.all()
-    period_orders = Sale.objects.all()
-    orders = period_orders
-    if start:
-        period_orders = period_orders.filter(sale_date__gte=start)
-    if end:
-        period_orders = period_orders.filter(sale_date__lte=end)
+    orders = Sale.objects.all()
+    returns = ReturnDoc.objects.all()
     if payment_method:
-        sales = sales.filter(sale__payment_method=payment_method)
         orders = orders.filter(payment_method=payment_method)
+        returns = returns.filter(sale__payment_method=payment_method)
     if start:
-        sales = sales.filter(sale__sale_date__gte=start)
         orders = orders.filter(sale_date__gte=start)
+        returns = returns.filter(return_date__gte=start)
     if end:
-        sales = sales.filter(sale__sale_date__lte=end)
         orders = orders.filter(sale_date__lte=end)
+        returns = returns.filter(return_date__lte=end)
+    sales = SaleProduct.objects.filter(sale__in=orders)
 
     totals = sales.aggregate(revenue=Sum(sale_amount), quantity=Sum("quantity"))
     revenue = totals["revenue"] or Decimal(0)
     order_count = orders.count()
-    date_bounds = sales.aggregate(first=Min("sale__sale_date"), last=Max("sale__sale_date"))
-    period_start = start or date_bounds["first"]
-    period_end = end or date_bounds["last"]
-    if period_start and period_end and period_end < period_start:
-        period_start = period_end = period_start
-    days_in_period = (period_end - period_start).days if period_start and period_end else 0
-    months_in_period = ((period_end.year - period_start.year) * 12
-                        + period_end.month - period_start.month) if period_start and period_end else 0
+    bounds = operation_bounds(orders, returns) if not (start and end) else {}
+    period_start = start or bounds.get("start")
+    period_end = end or bounds.get("end")
+    days_in_period = 0
+    within_year = True
+    if period_start and period_end:
+        days_in_period = (period_end - period_start).days + 1
+        # Обе даты включены. Год заканчивается перед годовщиной начала.
+        anniversary = (period_start.year + 1, period_start.month, period_start.day)
+        within_year = (period_end.year, period_end.month, period_end.day) < anniversary
     if days_in_period <= 31:
         truncation, date_format, grouping_caption = TruncDate, "%d.%m", "по дням"
-    elif months_in_period <= 12:
+    elif within_year:
         truncation, date_format, grouping_caption = TruncMonth, "%m.%Y", "по месяцам"
     else:
         truncation, date_format, grouping_caption = TruncYear, "%Y", "по годам"
@@ -269,7 +275,7 @@ def dashboard_data(start=None, end=None, payment_method=None):
     employees = list(orders.values(
         "employee_id", "employee__surname", "employee__first_name", "employee__patronymic",
     ).annotate(total=Count("pk")).order_by("-total", "employee_id"))
-    methods = list(period_orders.values("payment_method").annotate(total=Count("pk")).order_by("payment_method"))
+    methods = list(orders.values("payment_method").annotate(total=Count("pk")).order_by("payment_method"))
     period_order_count = sum(row["total"] for row in methods)
     method_counts = {row["payment_method"]: row["total"] for row in methods}
     payment_methods = [
@@ -279,13 +285,6 @@ def dashboard_data(start=None, end=None, payment_method=None):
     for method in payment_methods:
         method["percent"] = round(method["count"] * 100 / period_order_count) if period_order_count else 0
 
-    returns = ReturnDoc.objects.all()
-    if payment_method:
-        returns = returns.filter(sale__payment_method=payment_method)
-    if start:
-        returns = returns.filter(return_date__gte=start)
-    if end:
-        returns = returns.filter(return_date__lte=end)
     return_count = returns.count()
     return_summary = [
         {"name": "Продажи", "count": order_count},
@@ -298,10 +297,14 @@ def dashboard_data(start=None, end=None, payment_method=None):
     sales_by_period = {row["chart_period"]: row["total"] for row in activity_sales}
     returns_by_period = {row["chart_period"]: row["total"] for row in activity_returns}
     activity_periods = sorted(set(sales_by_period) | set(returns_by_period))
-    order_bounds = orders.aggregate(first=Min("sale_date"), last=Max("sale_date"))
-    since = start or order_bounds["first"]
-    until = end or order_bounds["last"]
-    period = f"{since:%d.%m.%Y} — {until:%d.%m.%Y}" if since and until else "За всё время"
+    if period_start and period_end:
+        period = f"{period_start:%d.%m.%Y} — {period_end:%d.%m.%Y}"
+    elif period_start:
+        period = f"С {period_start:%d.%m.%Y}"
+    elif period_end:
+        period = f"По {period_end:%d.%m.%Y}"
+    else:
+        period = "За всё время"
 
     return {
         "metrics": {"revenue": money(revenue), "orders": order_count,

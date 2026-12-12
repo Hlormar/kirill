@@ -4,12 +4,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
+from django.db import IntegrityError, transaction
 from django.db.models import F, Q
 from django.db.models.functions import Collate, Lower
 from django.forms import modelform_factory
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.db.models.deletion import ProtectedError
 
 from . import models
@@ -108,10 +109,17 @@ def with_related_columns(queryset, model, columns):
     return queryset.select_related(*sorted(paths)) if paths else queryset
 
 
+def record_number(value):
+    if value and len(value) <= 10 and value.isdecimal():
+        return int(value)
+    return None
+
+
 def searchable(queryset, fields, query):
     if not query:
         return queryset
-    condition = Q()
+    number = record_number(query)
+    condition = Q(pk=number) if number is not None else Q()
     model = queryset.model
     for index, field_path in enumerate(fields):
         field = None
@@ -120,8 +128,8 @@ def searchable(queryset, fields, query):
             if field.is_relation:
                 model = field.remote_field.model
         if isinstance(field, models.models.IntegerField):
-            if query.isdigit():
-                condition |= Q(**{field_path: int(query)})
+            if number is not None:
+                condition |= Q(**{field_path: number})
         else:
             alias = f"_casefold_search_{index}"
             queryset = queryset.alias(**{alias: Lower(Collate(F(field_path), "ru-x-icu"))})
@@ -130,7 +138,20 @@ def searchable(queryset, fields, query):
     return queryset.filter(condition)
 
 
-def add_filters(queryset, config, request):
+def filter_dates(params):
+    dates = {}
+    for key in ("date_from", "date_to"):
+        if params.get(key):
+            try:
+                dates[key] = forms.DateField().clean(params[key])
+            except ValidationError:
+                raise ValidationError("Укажите корректные даты периода.")
+    if len(dates) == 2 and dates["date_from"] > dates["date_to"]:
+        raise ValidationError("Дата начала периода не может быть позже даты окончания.")
+    return dates
+
+
+def add_filters(queryset, config, request, dates):
     for field in config.get("filters", ()):
         value = request.GET.get(field, "")
         if not value:
@@ -150,18 +171,11 @@ def add_filters(queryset, config, request):
             continue
     for field in config.get("related_filters", ()):
         value = request.GET.get(f"{field}_id", "")
-        if value.isdigit():
+        if record_number(value) is not None:
             queryset = queryset.filter(**{f"{field}_id": int(value)})
-    date_field = config.get("date")
-    if date_field:
-        for param, lookup in (("date_from", "gte"), ("date_to", "lte")):
-            value = request.GET.get(param, "")
-            if value:
-                try:
-                    forms.DateField().clean(value)
-                except ValidationError:
-                    continue
-                queryset = queryset.filter(**{f"{date_field}__{lookup}": value})
+    for key, value in dates.items():
+        lookup = "gte" if key == "date_from" else "lte"
+        queryset = queryset.filter(**{config["date"] + "__" + lookup: value})
     return queryset
 
 
@@ -193,10 +207,17 @@ def table_list(request, slug):
     check_table_permission(request.user, slug)
     queryset = with_related_columns(config["model"].objects.all(), config["model"], config["columns"])
     queryset = searchable(queryset, config.get("search", ()), request.GET.get("q", "").strip())
-    queryset = add_filters(queryset, config, request)
+    dates, error = {}, None
+    try:
+        if config.get("date"):
+            dates = filter_dates(request.GET)
+        queryset = add_filters(queryset, config, request, dates)
+    except ValidationError as exc:
+        error = exc.messages[0]
+        queryset = queryset.none()
     valid_sort_fields = {field for _, field in config["columns"]}
     selected_sort = request.GET.get("sort", "pk")
-    if selected_sort.lstrip("-") not in valid_sort_fields:
+    if selected_sort.removeprefix("-") not in valid_sort_fields:
         selected_sort = "pk"
     order_fields = [selected_sort]
     if selected_sort.lstrip("-") != "pk":
@@ -219,11 +240,12 @@ def table_list(request, slug):
         "table_config": config, "slug": slug, "page_obj": page, "rows": rows,
         "filters": filter_context(config, request), "query": request.GET.get("q", ""),
         "query_string": query_params.urlencode(),
+        "filter_error": error, "filter_dates": dates,
         "sort": selected_sort, "sort_links": sort_links, "sort_directions": sort_directions,
         "related_filters": related_filter_context(config, request),
         "table_page": True, "can_add": allowed(request.user, slug, "add"),
         "can_change": allowed(request.user, slug, "change"), "can_delete": allowed(request.user, slug, "delete"),
-    })
+    }, status=400 if error else 200)
 
 
 def related_metadata(form, instance):
@@ -259,11 +281,13 @@ def related_filter_context(config, request):
             continue
         value = request.GET.get(f"{name}_id", "")
         selected_label = f"Все: {model_field.verbose_name}"
-        if value.isdigit():
+        if record_number(value) is not None:
             try:
                 selected_label = reference_label(related_model.objects.select_related().get(pk=int(value)))
             except related_model.DoesNotExist:
                 value = ""
+        else:
+            value = ""
         result.append({
             "name": name, "parameter": f"{name}_id", "label": model_field.verbose_name,
             "slug": slug, "value": value, "selected_label": selected_label,
@@ -280,19 +304,38 @@ def make_form(config):
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
 def table_form(request, slug, pk=None):
     config = get_table(slug)
     action = "change" if pk is not None else "add"
     check_table_permission(request.user, slug, action)
     model = config["model"]
-    instance = get_object_or_404(model, pk=pk) if pk is not None else None
+    records = model.objects.all()
+    if request.method == "POST":
+        records = records.select_for_update()
+    instance = get_object_or_404(records, pk=pk) if pk is not None else None
+    if request.method == "POST" and model is models.ReturnProduct:
+        # Одновременные возвраты проверяем по очереди под блокировкой строки чека.
+        doc_id = record_number(request.POST.get("return_field"))
+        product_id = record_number(request.POST.get("product"))
+        if doc_id and product_id:
+            doc = models.ReturnDoc.objects.select_for_update().filter(pk=doc_id).first()
+            if doc:
+                models.SaleProduct.objects.select_for_update().filter(
+                    sale_id=doc.sale_id, product_id=product_id).first()
     form_class = make_form(config)
-    form = form_class(request.POST or None, instance=instance)
+    form = form_class(request.POST if request.method == "POST" else None, instance=instance)
     relations = related_metadata(form, instance)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, f"Запись сохранена в таблице «{config['title']}».")
-        return redirect("table-list", slug=slug)
+        try:
+            with transaction.atomic():
+                form.save()
+        except IntegrityError:
+            form.add_error(None, "Запись уже существует или связанные данные изменились. Проверьте поля.")
+        else:
+            messages.success(request, f"Запись сохранена в таблице «{config['title']}».")
+            return redirect("table-list", slug=slug)
     return render(request, "shop/table_form.html", {
         "table_config": config, "slug": slug, "form": form, "relations": relations,
         "instance": instance, "table_page": True,
@@ -301,13 +344,17 @@ def table_form(request, slug, pk=None):
 
 @login_required
 @require_POST
+@transaction.atomic
 def table_delete(request, slug, pk):
     config = get_table(slug)
     check_table_permission(request.user, slug, "delete")
-    record = get_object_or_404(config["model"], pk=pk)
+    record = get_object_or_404(config["model"].objects.select_for_update(), pk=pk)
+    if isinstance(record, models.SaleProduct) and models.returned_quantity(record.sale_id, record.product_id):
+        messages.error(request, "По этому товару есть возвраты. Строку продажи удалить нельзя.")
+        return redirect("table-list", slug=slug)
     try:
         record.delete()
-    except ProtectedError:
+    except (ProtectedError, IntegrityError):
         messages.error(request, "Эту запись нельзя удалить: на неё ссылаются другие таблицы.")
     else:
         messages.success(request, "Запись удалена.")
@@ -319,25 +366,17 @@ def reference_options(model, params):
     search_fields = LOOKUP_SEARCH.get(model, ())
     queryset = searchable(queryset, search_fields, params.get("q", "").strip())
     extra_filters = {}
-    if model is models.Employee:
-        # В справочнике сотни должностей по товарам; ищем должность обычным поиском.
-        pass
-    elif model is models.Product:
-        # Категорий очень много, поэтому используем поиск по названию товара или категории.
-        pass
+    if model is models.Product and params.get("return_id"):
+        return_id = record_number(params["return_id"])
+        queryset = queryset.filter(saleproduct__sale__returndoc__pk=return_id) if return_id else queryset.none()
     elif model is models.Sale:
         choices = models.Sale._meta.get_field("payment_method").choices
         extra_filters["payment_method"] = choices
         if params.get("payment_method") in {key for key, _ in choices}:
             queryset = queryset.filter(payment_method=params["payment_method"])
-        for param, lookup in (("date_from", "gte"), ("date_to", "lte")):
-            raw = params.get(param)
-            if raw:
-                try:
-                    value = forms.DateField().clean(raw)
-                except ValidationError:
-                    continue
-                queryset = queryset.filter(**{f"sale_date__{lookup}": value})
+        for key, value in filter_dates(params).items():
+            lookup = "gte" if key == "date_from" else "lte"
+            queryset = queryset.filter(**{"sale_date__" + lookup: value})
     queryset = with_related_columns(queryset, model, LOOKUP_COLUMNS[model])
     return queryset.order_by("pk"), extra_filters
 
@@ -357,7 +396,10 @@ def table_lookup(request, slug):
     can_view_reference = request.user.has_perm(f"shop.view_{model._meta.model_name}")
     if not allowed_reference and not can_view_reference:
         raise PermissionDenied
-    queryset, extra_filters = reference_options(model, request.GET)
+    try:
+        queryset, extra_filters = reference_options(model, request.GET)
+    except ValidationError as exc:
+        return JsonResponse({"error": exc.messages[0]}, status=400)
     page = Paginator(queryset, 12).get_page(request.GET.get("page"))
     cols = LOOKUP_COLUMNS[model]
     payload = {

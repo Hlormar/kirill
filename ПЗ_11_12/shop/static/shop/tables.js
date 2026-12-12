@@ -75,6 +75,8 @@
         pending = request;
         const params = new URLSearchParams(new FormData(searchForm));
         params.set('page', String(page));
+        const refund = document.querySelector('[data-related-id="return_field"]');
+        if (activeField === 'product' && refund?.value) params.set('return_id', refund.value);
         previous.disabled = next.disabled = true;
         body.setAttribute('aria-busy', 'true');
         showMessage('Загрузка...');
@@ -86,6 +88,15 @@
             if (response.redirected || response.status === 403) {
                 showMessage('Проверьте, что вы вошли в систему и у вас есть доступ к списку.');
                 count.textContent = 'Список недоступен.';
+                return;
+            }
+            if (response.status === 400 && response.headers.get('Content-Type')?.includes('application/json')) {
+                const result = await response.json();
+                if (request.signal.aborted || !dialog.open) return;
+                showMessage(result.error);
+                count.textContent = 'Проверьте фильтры.';
+                pageLabel.textContent = '';
+                currentPage = pageCount = 1;
                 return;
             }
             if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) {
@@ -169,6 +180,13 @@
         const hidden = document.querySelector(`[data-related-id="${CSS.escape(activeField)}"]`);
         const picker = hidden?.closest('.edit-field, .filter-picker')?.querySelector('[data-selection-label]');
         if (hidden && picker) {
+            if (activeField === 'return_field' && hidden.value !== choice.dataset.id) {
+                const product = document.querySelector('[data-related-id="product"]');
+                if (product) {
+                    product.value = '';
+                    product.closest('.edit-field').querySelector('[data-selection-label]').textContent = 'Выберите запись';
+                }
+            }
             hidden.value = choice.dataset.id;
             hidden.dispatchEvent(new Event('change', {bubbles: true}));
             picker.textContent = choice.dataset.label;

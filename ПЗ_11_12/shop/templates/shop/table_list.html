@@ -5,6 +5,7 @@
 {% block content %}
 <div class="table-heading"><div><p class="eyebrow"><a href="{% url 'table-index' %}">Таблицы</a> / записи</p><h1>{{ table_config.title }}</h1><p class="muted">Найдено записей: {{ page_obj.paginator.count }}</p></div>{% if can_add %}<a class="button" href="{% url 'table-add' slug %}">Добавить запись</a>{% endif %}</div>
 {% if messages %}<div class="table-messages">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+{% if filter_error %}<p class="message error" role="alert">{{ filter_error }}</p>{% endif %}
 <form class="table-filters card" method="get">
 <label class="search-field">Поиск<input type="search" name="q" value="{{ query }}" placeholder="Введите название, номер или фамилию"></label>
 {% for filter in filters %}<label>{{ filter.label }}<select name="{{ filter.name }}"><option value="">Все</option>{% for value, label, selected in filter.choices %}<option value="{{ value }}"{% if selected %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endfor %}
@@ -22,8 +23,8 @@
 {% endfor %}
 {% if table_config.date %}
 <div class="filter-period">
-    <label>Дата с<input type="date" name="date_from" value="{{ request.GET.date_from }}"></label>
-    <label>По<input type="date" name="date_to" value="{{ request.GET.date_to }}"></label>
+    <label>Дата с<input type="date" name="date_from" value="{% if filter_error %}{{ request.GET.date_from }}{% else %}{{ filter_dates.date_from|date:"Y-m-d" }}{% endif %}"></label>
+    <label>По<input type="date" name="date_to" value="{% if filter_error %}{{ request.GET.date_to }}{% else %}{{ filter_dates.date_to|date:"Y-m-d" }}{% endif %}"></label>
 </div>
 {% endif %}
 <input type="hidden" name="sort" value="{{ sort }}"><div class="filter-buttons"><button type="submit">Найти</button><a class="button secondary" href="{% url 'table-list' slug %}">Сбросить</a></div>
@@ -35,4 +36,4 @@
 {% if page_obj.paginator.num_pages > 1 %}<nav class="table-pagination" aria-label="Страницы таблицы"><span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_previous %}<a class="button secondary small-button" href="?{{ query_string }}{% if query_string %}&{% endif %}page={{ page_obj.previous_page_number }}">Назад</a>{% endif %}{% if page_obj.has_next %}<a class="button secondary small-button" href="?{{ query_string }}{% if query_string %}&{% endif %}page={{ page_obj.next_page_number }}">Далее</a>{% endif %}</nav>{% endif %}
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/shop/tables.js?v=20261213-dialog-fix" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/shop/tables.js?v=20261213-return-products" defer></script>{% endblock %}

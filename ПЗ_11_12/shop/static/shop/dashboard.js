@@ -1,7 +1,6 @@
 // переключение панелей и фильтров
 (() => {
     const compact = window.matchMedia('(max-width: 1100px), (max-height: 560px)');
-    const disclosure = document.querySelector('.filters-disclosure');
     const tabs = Array.from(document.querySelectorAll('[data-panel]'));
     const panels = Array.from(document.querySelectorAll('.dashboard-grid > .card'));
     function selectPanel(id, focus = false) {
@@ -105,15 +104,15 @@
         const counter = document.querySelector("[data-products-page]");
         const sort = document.querySelector("[data-products-sort]");
         const pageSize = 5;
-        let page = Math.max(1, Number(query.get("dash-products-page") || 1));
+        let page = Number(counter.value) || 1;
         let descending = query.get("dash-products-order") !== "asc";
         let productChart;
         function renderProducts() {
             const indexes = data.products.labels.map((_, index) => index).sort((left, right) => {
                 const difference = data.products.values[right] - data.products.values[left];
-                return (descending ? difference : -difference) || data.products.labels[left].localeCompare(data.products.labels[right], "ru");
+                return descending ? difference : -difference;
             });
-            const pages = Math.min(25, Math.max(1, Math.ceil(indexes.length / pageSize)));
+            const pages = Math.max(1, Math.ceil(indexes.length / pageSize));
             // Sorting must keep the currently opened page; clamp only invalid values.
             page = Math.max(1, Math.min(page, pages));
             const visible = indexes.slice((page - 1) * pageSize, page * pageSize);
@@ -122,7 +121,7 @@
                 type: "bar",
                 data: {
                     labels: visible.map(index => data.products.labels[index].length > 18 ? data.products.labels[index].slice(0, 17) + "…" : data.products.labels[index]),
-                    datasets: [{data: visible.map(index => data.products.values[index]), backgroundColor: ["#2c7862", "#448d75", "#60a18a", "#86b7a4", "#aecdbf"], borderRadius: 5, barThickness: 22}],
+                    datasets: [{data: visible.map(index => data.products.values[index]), backgroundColor: ["#2c7862", "#448d75", "#60a18a", "#86b7a4", "#aecdbf"], borderRadius: 5, maxBarThickness: 22}],
                 },
                 options: {
                     indexAxis: "y", responsive: true, maintainAspectRatio: false,
@@ -146,8 +145,8 @@
             sort.setAttribute("aria-label", descending ? "Сортировать категории по возрастанию" : "Сортировать категории по убыванию");
         }
         previous.addEventListener("click", () => { page = Math.max(1, page - 1); renderProducts(); });
-        next.addEventListener("click", () => { page = Math.min(25, page + 1); renderProducts(); });
-        counter.addEventListener("change", () => { page = Math.max(1, Math.min(25, Number(counter.value) || 1)); renderProducts(); });
+        next.addEventListener("click", () => { page += 1; renderProducts(); });
+        counter.addEventListener("change", () => { page = Math.trunc(Number(counter.value)) || 1; renderProducts(); });
         sort.addEventListener("click", () => { descending = !descending; renderProducts(); });
         renderProducts();
     }
@@ -190,7 +189,7 @@
                             const sales = data.activity.sales[context.dataIndex];
                             const returns = data.activity.returns[context.dataIndex];
                             const percent = sales ? (returns * 100 / sales).toFixed(1) : "0.0";
-                            return `${context.dataset.label.split(" · ")[0]}: ${numbers.format(context.parsed.y)}${context.datasetIndex === 1 ? ` · ${percent}% от продаж` : ""}`;
+                            return `${context.dataset.label.split(" · ")[0]}: ${numbers.format(context.parsed.y)}${context.datasetIndex === 1 && sales ? ` · ${percent}% от продаж` : ""}`;
                         },
                     }},
                 },
@@ -209,15 +208,15 @@
         const counter = document.querySelector("[data-employees-page]");
         const sort = document.querySelector("[data-employees-sort]");
         const pageSize = 5;
-        let page = Math.max(1, Number(query.get("dash-employees-page") || 1));
+        let page = Number(counter.value) || 1;
         let descending = query.get("dash-employees-order") !== "asc";
         let employeeChart;
         function renderEmployees() {
             const indexes = data.employees.labels.map((_, index) => index).sort((left, right) => {
                 const difference = data.employees.values[right] - data.employees.values[left];
-                return (descending ? difference : -difference) || data.employees.labels[left].localeCompare(data.employees.labels[right], "ru");
+                return descending ? difference : -difference;
             });
-            const pages = Math.min(25, Math.max(1, Math.ceil(indexes.length / pageSize)));
+            const pages = Math.max(1, Math.ceil(indexes.length / pageSize));
             // Sorting must keep the currently opened page; clamp only invalid values.
             page = Math.max(1, Math.min(page, pages));
             const visible = indexes.slice((page - 1) * pageSize, page * pageSize);
@@ -226,7 +225,7 @@
                 type: "bar",
                 data: {
                     labels: visible.map(index => data.employees.labels[index].length > 24 ? data.employees.labels[index].slice(0, 23) + "…" : data.employees.labels[index]),
-                    datasets: [{label: "Количество продаж", data: visible.map(index => data.employees.values[index]), backgroundColor: ["#2c7862", "#448d75", "#60a18a", "#86b7a4", "#aecdbf"], borderRadius: 5, barThickness: 22}],
+                    datasets: [{label: "Количество продаж", data: visible.map(index => data.employees.values[index]), backgroundColor: ["#2c7862", "#448d75", "#60a18a", "#86b7a4", "#aecdbf"], borderRadius: 5, maxBarThickness: 22}],
                 },
                 options: {
                     indexAxis: "y", responsive: true, maintainAspectRatio: false,
@@ -250,8 +249,8 @@
             sort.setAttribute("aria-label", descending ? "Сортировать сотрудников по возрастанию" : "Сортировать сотрудников по убыванию");
         }
         previous.addEventListener("click", () => { page = Math.max(1, page - 1); renderEmployees(); });
-        next.addEventListener("click", () => { page = Math.min(25, page + 1); renderEmployees(); });
-        counter.addEventListener("change", () => { page = Math.max(1, Math.min(25, Number(counter.value) || 1)); renderEmployees(); });
+        next.addEventListener("click", () => { page += 1; renderEmployees(); });
+        counter.addEventListener("change", () => { page = Math.trunc(Number(counter.value)) || 1; renderEmployees(); });
         sort.addEventListener("click", () => { descending = !descending; renderEmployees(); });
         renderEmployees();
     }

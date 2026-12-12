@@ -16,7 +16,7 @@
         {% endif %}
     </div>
 </div>
-<details class="filters-disclosure" {% if not data_valid %}data-has-errors{% endif %}>
+<details class="filters-disclosure" {% if not data_valid %}open data-has-errors{% endif %}>
     <summary>Фильтры статистики</summary>
     <form class="dashboard-filters card" method="get" action="{% url 'dashboard' %}" aria-label="Фильтры статистики">
         <label for="{{ dashboard_form.start.id_for_label }}">Период с{{ dashboard_form.start }}{{ dashboard_form.start.errors }}</label>
@@ -40,5 +40,5 @@
 {% endblock %}
 {% block scripts %}
 {% if data_valid %}{{ dashboard_charts|json_script:'dashboard-data' }}<script src="/static/shop/vendor/chart.umd.js" defer></script>{% endif %}
-<script src="/static/shop/dashboard.js?v=20261204-dashboard3" defer></script>
+<script src="/static/shop/dashboard.js?v=20261213-chart-bars" defer></script>
 {% endblock %}

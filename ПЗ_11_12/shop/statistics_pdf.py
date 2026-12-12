@@ -127,8 +127,8 @@ def payments_chart(canvas, box, data):
 def paged_chart(chart, page, order, limit=5):
     """Apply the same bounded page/order state as the browser dashboard."""
     direction = 1 if order == "asc" else -1
-    indexes = sorted(range(len(chart["labels"])), key=lambda index: (direction * chart["values"][index], chart["labels"][index]))
-    pages = min(25, max(1, (len(indexes) + limit - 1) // limit))
+    indexes = sorted(range(len(chart["labels"])), key=lambda index: direction * chart["values"][index])
+    pages = max(1, (len(indexes) + limit - 1) // limit)
     page = min(max(1, page), pages)
     visible = indexes[(page - 1) * limit:page * limit]
     return ([chart["labels"][index] for index in visible], [chart["values"][index] for index in visible], page, pages)
@@ -175,7 +175,7 @@ def activity_chart(canvas, box, chart):
         canvas.rect(center - sale_width / 2, bottom, sale_width, plot_height * sales[index] / maximum, fill=1, stroke=0)
         canvas.setFillColor(colors.HexColor("#ba6257"))
         canvas.rect(center - return_width / 2, bottom, return_width, plot_height * returns[index] / maximum, fill=1, stroke=0)
-    indexes = sorted({round(index * (len(labels) - 1) / 4) for index in range(min(5, len(labels)))})
+    indexes = sorted({round(index * (len(labels) - 1) / 4) for index in range(5)})
     for index in indexes:
         text(canvas, left + slot * (index + .5), bottom - 14, labels[index], 6, MUTED, "center")
     # Keep the legend below the date labels so they cannot overlap in the PDF.

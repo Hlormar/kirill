@@ -121,7 +121,7 @@ def dashboard_chart_state(request):
     """Normalize chart page/order query parameters shared by screen and PDF."""
     def page(name):
         try:
-            return min(25, max(1, int(request.GET.get(name, "1"))))
+            return max(1, int(request.GET.get(name, "1")))
         except (TypeError, ValueError):
             return 1
 

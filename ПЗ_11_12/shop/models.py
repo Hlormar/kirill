@@ -90,6 +90,13 @@ class ReturnDoc(models.Model):
     def __str__(self):
         return f"Возврат №{self.pk} от {self.return_date:%d.%m.%Y}"
 
+    def clean(self):
+        if self.sale_id and self.return_date and self.return_date < self.sale.sale_date:
+            raise ValidationError({"return_date": "Возврат не может быть раньше продажи."})
+        if self.pk and self.returnproduct_set.exists() and ReturnDoc.objects.filter(
+                pk=self.pk).exclude(sale_id=self.sale_id).exists():
+            raise ValidationError({"sale": "Сначала удалите товарные строки этого возврата."})
+
     class Meta:
         verbose_name = 'Возврат'
         verbose_name_plural = 'Возвраты'
@@ -108,6 +115,18 @@ class ReturnProduct(models.Model):
     def __str__(self):
         return f"{self.return_field} · {self.product}"
 
+    def clean(self):
+        if not self.return_field_id or not self.product_id:
+            return
+        sale_id = self.return_field.sale_id
+        line = SaleProduct.objects.filter(sale_id=sale_id, product_id=self.product_id).first()
+        if line is None:
+            raise ValidationError({"product": "Этого товара нет в выбранной продаже."})
+        returned = returned_quantity(sale_id, self.product_id, exclude=self.pk)
+        available = line.quantity - returned
+        if self.quantity is not None and self.quantity > available:
+            raise ValidationError({"quantity": f"Доступно к возврату: {available:.2f}."})
+
     class Meta:
         verbose_name = 'Строка возврата'
         verbose_name_plural = 'Строки возвратов'
@@ -115,6 +134,13 @@ class ReturnProduct(models.Model):
         managed = False
         db_table = 'return_product'
         unique_together = (('return_field', 'product'),)
+
+
+def returned_quantity(sale_id, product_id, exclude=None):
+    rows = ReturnProduct.objects.filter(return_field__sale_id=sale_id, product_id=product_id)
+    if exclude is not None:
+        rows = rows.exclude(pk=exclude)
+    return rows.aggregate(total=models.Sum("quantity", default=0))["total"]
 
 
 class Sale(models.Model):
@@ -128,6 +154,8 @@ class Sale(models.Model):
         return f"Продажа №{self.pk} от {self.sale_date:%d.%m.%Y}"
 
     def clean(self):
+        if self.pk and self.sale_date and self.returndoc_set.filter(return_date__lt=self.sale_date).exists():
+            raise ValidationError({"sale_date": "Продажа не может быть позже оформленного возврата."})
         if self.payment_method == "безналичные" and not self.masked_card:
             raise ValidationError({"masked_card": "Укажите маску карты для безналичной оплаты."})
         if self.payment_method == "наличные" and self.masked_card:
@@ -150,6 +178,18 @@ class SaleProduct(models.Model):
 
     def __str__(self):
         return f"{self.sale} · {self.product}"
+
+    def clean(self):
+        if not self.pk:
+            return
+        original = SaleProduct.objects.filter(pk=self.pk).first()
+        if not original:
+            return
+        returned = returned_quantity(original.sale_id, original.product_id)
+        if returned and (original.sale_id, original.product_id) != (self.sale_id, self.product_id):
+            raise ValidationError("По этой строке уже есть возвраты. Нельзя менять продажу или товар.")
+        if self.quantity is not None and self.quantity < returned:
+            raise ValidationError({"quantity": f"Уже возвращено: {returned:.2f}."})
 
     class Meta:
         verbose_name = 'Строка продажи'
@@ -184,6 +224,10 @@ class Supply(models.Model):
     def __str__(self):
         return f"Поставка №{self.pk} от {self.supply_date:%d.%m.%Y}"
 
+    def clean(self):
+        if self.pk and self.supply_date and self.supplyproduct_set.filter(expiration_date__lt=self.supply_date).exists():
+            raise ValidationError({"supply_date": "Дата поставки позже срока годности одного из товаров."})
+
     class Meta:
         verbose_name = 'Поставка'
         verbose_name_plural = 'Поставки'
@@ -202,6 +246,10 @@ class SupplyProduct(models.Model):
 
     def __str__(self):
         return f"{self.supply} · {self.product}"
+
+    def clean(self):
+        if self.supply_id and self.expiration_date and self.expiration_date < self.supply.supply_date:
+            raise ValidationError({"expiration_date": "Срок годности истёк до даты поставки."})
 
     class Meta:
         verbose_name = 'Строка поставки'
