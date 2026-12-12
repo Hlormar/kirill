@@ -36,4 +36,4 @@
 {% if page_obj.paginator.num_pages > 1 %}<nav class="table-pagination" aria-label="Страницы таблицы"><span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_previous %}<a class="button secondary small-button" href="?{{ query_string }}{% if query_string %}&{% endif %}page={{ page_obj.previous_page_number }}">Назад</a>{% endif %}{% if page_obj.has_next %}<a class="button secondary small-button" href="?{{ query_string }}{% if query_string %}&{% endif %}page={{ page_obj.next_page_number }}">Далее</a>{% endif %}</nav>{% endif %}
 </section>
 {% endblock %}
-{% block scripts %}<script src="/static/shop/tables.js?v=20261213-lookup-sort" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/shop/tables.js?v=20261213-input-validation" defer></script>{% endblock %}

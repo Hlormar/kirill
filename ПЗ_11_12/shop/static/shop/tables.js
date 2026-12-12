@@ -23,14 +23,23 @@
         }
 
         function invalidCharacters(text) {
+            if (field.inputMode === 'decimal' && !/^[0-9]*(?:[,.][0-9]{0,2})?$/.test(text)) {
+                return 'Только цифры и один разделитель (запятая или точка). После него допускается до двух цифр.';
+            }
             if (personalNames.has(field.name) && /[^\p{L}\p{M} '’ʼ‐‑-]/u.test(text)) return nameMessage;
             if (field.name === 'inn' && /[^0-9]/.test(text)) return 'В ИНН допустимы только цифры.';
             if (field.name === 'phone' && /[^0-9+() -]/.test(text)) return 'Введите телефон, например +7 (900) 123-45-67.';
             return '';
         }
+        let previousValue = field.value;
+        let cursor = field.value.length;
         field.addEventListener('beforeinput', event => {
-            if (!event.data || event.isComposing || !event.cancelable) return;
-            const message = invalidCharacters(event.data);
+            if (event.isComposing) return;
+            previousValue = field.value;
+            cursor = field.selectionStart;
+            if (!event.data || !event.cancelable || cursor == null) return;
+            const candidate = field.value.slice(0, cursor) + event.data + field.value.slice(field.selectionEnd);
+            const message = invalidCharacters(candidate);
             if (message) {
                 event.preventDefault();
                 showError(message);
@@ -52,7 +61,22 @@
             }
             showError(message);
         }
-        field.addEventListener('input', () => check(false));
+        // Вставка и автозаполнение могут обходить отменяемое событие beforeinput.
+        function validateInput(event) {
+            if (event.isComposing) return;
+            const message = invalidCharacters(field.value);
+            if (message) {
+                field.value = previousValue;
+                if (cursor != null && field.selectionStart != null) field.setSelectionRange(cursor, cursor);
+                showError(message);
+                return;
+            }
+            previousValue = field.value;
+            cursor = field.selectionStart;
+            check(false);
+        }
+        field.addEventListener('input', validateInput);
+        field.addEventListener('compositionend', validateInput);
         field.addEventListener('change', () => check(true));
     });
 
