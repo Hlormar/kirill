@@ -116,3 +116,16 @@ BEGIN
     RAISE NOTICE 'Добавлено 1200 продаж и 120 возвратов за 2021–2025 годы.';
 END
 $dashboard_demo$;
+
+-- Исправляем даты и при повторной подготовке ранее загруженного набора.
+WITH first_sale AS (
+    SELECT employee_id, min(sale_date) AS first_day
+    FROM public.sale
+    WHERE sale_id > 300 AND sale_date BETWEEN DATE '2021-01-01' AND DATE '2025-12-31'
+    GROUP BY employee_id
+)
+UPDATE public.employee AS e
+SET hire_date = (s.first_day - make_interval(months => 2 + e.employee_id % 5))::date
+FROM first_sale AS s
+WHERE e.employee_id = s.employee_id
+  AND e.hire_date > s.first_day;

@@ -23,6 +23,25 @@ class Employee(models.Model):
     def clean(self):
         if self.dismissal_date and self.hire_date and self.dismissal_date < self.hire_date:
             raise ValidationError({"dismissal_date": "Дата увольнения предшествует дате приёма."})
+        if not self.pk or not self.hire_date:
+            return
+        # Кадровые даты должны охватывать все документы сотрудника.
+        errors = {}
+        for records, field in ((self.sale_set, "sale_date"), (self.returndoc_set, "return_date"),
+                               (self.writeoff_set, "write_off_date")):
+            dates = records.aggregate(first=models.Min(field), last=models.Max(field))
+            if dates["first"] and self.hire_date > dates["first"]:
+                errors["hire_date"] = "У сотрудника уже есть операции до этой даты."
+            if self.dismissal_date and dates["last"] and self.dismissal_date < dates["last"]:
+                errors["dismissal_date"] = "У сотрудника уже есть операции после этой даты."
+        if errors:
+            raise ValidationError(errors)
+
+    def check_operation_date(self, field, day):
+        if day and day < self.hire_date:
+            raise ValidationError({field: f"Сотрудник принят на работу {self.hire_date:%d.%m.%Y}. Выберите более позднюю дату или другого сотрудника."})
+        if day and self.dismissal_date and day > self.dismissal_date:
+            raise ValidationError({field: f"Сотрудник уволен {self.dismissal_date:%d.%m.%Y}. Выберите более раннюю дату или другого сотрудника."})
 
     class Meta:
         verbose_name = 'Сотрудник'
@@ -91,6 +110,8 @@ class ReturnDoc(models.Model):
         return f"Возврат №{self.pk} от {self.return_date:%d.%m.%Y}"
 
     def clean(self):
+        if self.employee_id:
+            self.employee.check_operation_date("return_date", self.return_date)
         if self.sale_id and self.return_date and self.return_date < self.sale.sale_date:
             raise ValidationError({"return_date": "Возврат не может быть раньше продажи."})
         if self.pk and self.returnproduct_set.exists() and ReturnDoc.objects.filter(
@@ -154,6 +175,8 @@ class Sale(models.Model):
         return f"Продажа №{self.pk} от {self.sale_date:%d.%m.%Y}"
 
     def clean(self):
+        if self.employee_id:
+            self.employee.check_operation_date("sale_date", self.sale_date)
         if self.pk and self.sale_date and self.returndoc_set.filter(return_date__lt=self.sale_date).exists():
             raise ValidationError({"sale_date": "Продажа не может быть позже оформленного возврата."})
         if self.payment_method == "безналичные" and not self.masked_card:
@@ -267,6 +290,10 @@ class WriteOff(models.Model):
 
     def __str__(self):
         return f"Списание №{self.pk} от {self.write_off_date:%d.%m.%Y}"
+
+    def clean(self):
+        if self.employee_id:
+            self.employee.check_operation_date("write_off_date", self.write_off_date)
 
     class Meta:
         verbose_name = 'Списание'

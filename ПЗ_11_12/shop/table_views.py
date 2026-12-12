@@ -326,6 +326,10 @@ def table_form(request, slug, pk=None):
                     sale_id=doc.sale_id, product_id=product_id).first()
     form_class = make_form(config)
     form = form_class(request.POST if request.method == "POST" else None, instance=instance)
+    if request.method == "POST" and "employee" in form.fields:
+        # Не даём одновременно изменить период работы и провести документ за его пределами.
+        employee = form.fields["employee"]
+        employee.queryset = employee.queryset.select_for_update()
     relations = related_metadata(form, instance)
     if request.method == "POST" and form.is_valid():
         try:
