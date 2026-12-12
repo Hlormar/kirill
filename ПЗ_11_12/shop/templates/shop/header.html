@@ -9,11 +9,11 @@
                     <a href="{% url 'index' %}"{% if app_section == 'reports' %} aria-current="page"{% endif %}>Отчёты</a>
                     <a href="{% url 'dashboard' %}"{% if app_section == 'dashboard' %} aria-current="page"{% endif %}>Статистика</a>
                 {% endif %}
-                <a href="{% url 'admin:index' %}"{% if app_section == 'tables' %} aria-current="page"{% endif %}>Таблицы</a>
+                <a href="{% url 'table-index' %}"{% if app_section == 'tables' %} aria-current="page"{% endif %}>Таблицы</a>
             </nav>
         </details>
         <span class="username">{{ user.username }}</span>
-        <form class="nav-logout" method="post" action="{% url 'admin:logout' %}">
+        <form class="nav-logout" method="post" action="{% url 'logout' %}">
             {% csrf_token %}
             <button type="submit">Выйти</button>
         </form>

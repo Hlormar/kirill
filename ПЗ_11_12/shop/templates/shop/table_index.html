@@ -1,0 +1,11 @@
+{# список доступных таблиц магазина #}
+{% extends 'shop/base.html' %}
+{% block title %}Таблицы магазина{% endblock %}
+{% block content %}
+<div class="table-heading"><div><p class="eyebrow">Работа с данными</p><h1>Таблицы магазина</h1><p class="muted">Выберите таблицу, чтобы найти или изменить записи.</p></div></div>
+<div class="table-card-grid">
+{% for slug, config in tables %}
+<a class="table-card" href="{% url 'table-list' slug %}"><span>{{ config.title }}</span><small>Открыть записи →</small></a>
+{% empty %}<section class="card"><h2>Нет доступных таблиц</h2><p>Для вашей учётной записи не настроены права просмотра таблиц.</p></section>{% endfor %}
+</div>
+{% endblock %}

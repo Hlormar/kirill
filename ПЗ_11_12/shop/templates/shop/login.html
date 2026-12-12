@@ -1,0 +1,14 @@
+{# вход пользователя в веб-приложение магазина #}
+{% extends 'shop/base.html' %}
+{% block title %}Вход — Строительный магазин{% endblock %}
+{% block content %}
+<section class="card login-card"><p class="eyebrow">Строительный магазин</p><h1>Вход в систему</h1><p class="muted">Введите логин и пароль выданной вам учётной записи.</p>
+<form method="post" class="login-form">{% csrf_token %}
+{% if form.non_field_errors %}<div class="login-error">Неверный логин или пароль.</div>{% endif %}
+<label for="id_username">Логин<input type="text" name="username" id="id_username" autocomplete="username" autofocus required value="{{ form.username.value|default:'' }}"></label>
+{% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+<label for="id_password">Пароль<input type="password" name="password" id="id_password" autocomplete="current-password" required></label>
+{% for error in form.password.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button type="submit">Войти</button>
+</form></section>
+{% endblock %}

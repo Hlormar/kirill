@@ -1,0 +1,20 @@
+{# форма создания или изменения записи таблицы #}
+{% extends 'shop/base.html' %}
+{% load table_extras %}
+{% block title %}{% if instance %}Изменение{% else %}Новая запись{% endif %}: {{ table_config.title }}{% endblock %}
+{% block content %}
+<div class="table-heading"><div><p class="eyebrow"><a href="{% url 'table-list' slug %}">{{ table_config.title }}</a> / форма</p><h1>{% if instance %}Изменить запись{% else %}Добавить запись{% endif %}</h1></div></div>
+<form class="card edit-form" method="post" novalidate>{% csrf_token %}{{ form.non_field_errors }}
+<div class="edit-fields">{% for field in form %}<div class="edit-field{% if field.errors %} has-errors{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true">*</span>{% endif %}</label>
+{% if field.name in relations %}
+{{ field }}<div class="related-picker"><span data-selection-label data-empty="Выберите запись">{% if relations|get_item:field.name %}{{ relations|get_item:field.name|lookup:'label' }}{% else %}Выберите запись{% endif %}</span><button class="secondary" type="button" data-open-lookup data-url="{% url 'table-lookup' relations|get_item:field.name|lookup:'slug' %}" data-field="{{ field.name }}">Выбрать из таблицы</button></div>
+{% else %}{{ field }}{% endif %}
+{% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}</div>
+<div class="form-actions"><button type="submit">Сохранить</button><a class="button secondary" href="{% url 'table-list' slug %}">Отмена</a></div>
+</form>
+<dialog class="lookup-dialog" id="lookup-dialog" aria-labelledby="lookup-title"><div class="lookup-header"><div><h2 id="lookup-title">Выбор записи</h2><p data-lookup-count class="muted">Найдите нужную строку таблицы.</p></div><button type="button" class="secondary" data-close-lookup aria-label="Закрыть окно">Закрыть</button></div>
+<form class="lookup-filters" data-lookup-form><label>Поиск<input type="search" name="q" placeholder="Номер, фамилия или название"></label><div data-extra-filters class="lookup-extra-filters"></div><button type="submit">Найти</button></form>
+<div class="table-scroll lookup-table-scroll"><table class="record-table lookup-table"><thead data-lookup-head></thead><tbody data-lookup-body><tr><td>Введите условие поиска или выберите запись.</td></tr></tbody></table></div>
+<div class="lookup-footer"><button class="secondary" type="button" data-lookup-prev>Назад</button><span data-lookup-page></span><button class="secondary" type="button" data-lookup-next>Дальше</button></div></dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/shop/tables.js?v=20261212-tables" defer></script>{% endblock %}

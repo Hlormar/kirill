@@ -1,0 +1,320 @@
+# страницы просмотра и изменения таблиц магазина
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.forms import modelform_factory
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_GET, require_POST
+from django.db.models.deletion import ProtectedError
+
+from . import models
+
+
+TABLES = {
+    "employees": {"model": models.Employee, "title": "Сотрудники", "columns": [("№", "pk"), ("Фамилия", "surname"), ("Имя", "first_name"), ("Должность", "position__name"), ("Телефон", "phone"), ("Дата приёма", "hire_date")], "search": ("surname", "first_name", "patronymic", "inn", "phone", "position__name"), "date": "hire_date"},
+    "positions": {"model": models.PositionRef, "title": "Должности", "columns": [("№", "pk"), ("Наименование", "name"), ("Оклад", "salary")], "search": ("name",)},
+    "products": {"model": models.Product, "title": "Товары", "columns": [("№", "pk"), ("Наименование", "name"), ("Категория", "category__name"), ("Цена", "price")], "search": ("name", "category__name")},
+    "categories": {"model": models.ProductCategory, "title": "Категории товаров", "columns": [("№", "pk"), ("Наименование", "name")], "search": ("name",)},
+    "returns": {"model": models.ReturnDoc, "title": "Возвраты", "columns": [("№", "pk"), ("Продажа", "sale__sale_id"), ("Сотрудник", "employee__surname"), ("Дата возврата", "return_date")], "search": ("sale__sale_id", "employee__surname", "employee__first_name"), "date": "return_date"},
+    "return-items": {"model": models.ReturnProduct, "title": "Строки возвратов", "columns": [("№", "pk"), ("Возврат", "return_field__return_id"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена", "unit_price")], "search": ("return_field__return_id", "return_field__sale__sale_id", "product__name")},
+    "sales": {"model": models.Sale, "title": "Продажи", "columns": [("№", "pk"), ("Дата", "sale_date"), ("Сотрудник", "employee__surname"), ("Оплата", "payment_method"), ("Маска карты", "masked_card")], "search": ("sale_id", "employee__surname", "employee__first_name", "payment_method"), "filters": ("payment_method",), "date": "sale_date"},
+    "sale-items": {"model": models.SaleProduct, "title": "Строки продаж", "columns": [("№", "pk"), ("Продажа", "sale__sale_id"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена", "unit_price")], "search": ("sale__sale_id", "sale__employee__surname", "product__name"), "date": "sale__sale_date"},
+    "suppliers": {"model": models.Supplier, "title": "Поставщики", "columns": [("№", "pk"), ("Наименование", "name"), ("Почта", "email")], "search": ("name", "email")},
+    "supplies": {"model": models.Supply, "title": "Поставки", "columns": [("№", "pk"), ("Дата", "supply_date"), ("Поставщик", "supplier__name")], "search": ("supply_id", "supplier__name"), "date": "supply_date"},
+    "supply-items": {"model": models.SupplyProduct, "title": "Строки поставок", "columns": [("№", "pk"), ("Поставка", "supply__supply_id"), ("Поставщик", "supply__supplier__name"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена закупки", "supplier_price")], "search": ("supply__supply_id", "supply__supplier__name", "product__name"), "date": "supply__supply_date"},
+    "write-offs": {"model": models.WriteOff, "title": "Списания", "columns": [("№", "pk"), ("Дата", "write_off_date"), ("Сотрудник", "employee__surname"), ("Причина", "reason")], "search": ("reason", "employee__surname"), "date": "write_off_date"},
+    "write-off-items": {"model": models.WriteOffProduct, "title": "Строки списаний", "columns": [("№", "pk"), ("Списание", "write_off__write_off_id"), ("Товар", "product__name"), ("Количество", "quantity")], "search": ("write_off__write_off_id", "write_off__employee__surname", "product__name"), "date": "write_off__write_off_date"},
+}
+
+MODEL_SLUGS = {config["model"]: slug for slug, config in TABLES.items()}
+LOOKUP_SEARCH = {
+    models.Employee: ("surname", "first_name", "patronymic", "inn", "position__name"),
+    models.PositionRef: ("name",), models.Product: ("name", "category__name"),
+    models.ProductCategory: ("name",), models.ReturnDoc: ("return_id", "sale__sale_id", "employee__surname"),
+    models.ReturnProduct: ("record_id", "product__name"), models.Sale: ("sale_id", "employee__surname", "employee__first_name", "payment_method"),
+    models.SaleProduct: ("record_id", "sale__sale_id", "product__name"), models.Supplier: ("name", "email"),
+    models.Supply: ("supply_id", "supplier__name"), models.SupplyProduct: ("record_id", "supply__supply_id", "product__name"),
+    models.WriteOff: ("write_off_id", "employee__surname", "reason"), models.WriteOffProduct: ("record_id", "write_off__write_off_id", "product__name"),
+}
+LOOKUP_COLUMNS = {
+    models.Employee: [("№", "pk"), ("Фамилия", "surname"), ("Имя", "first_name"), ("Должность", "position__name")],
+    models.PositionRef: [("№", "pk"), ("Должность", "name"), ("Оклад", "salary")],
+    models.Product: [("№", "pk"), ("Товар", "name"), ("Категория", "category__name"), ("Цена", "price")],
+    models.ProductCategory: [("№", "pk"), ("Категория", "name")],
+    models.Sale: [("№", "pk"), ("Дата", "sale_date"), ("Сотрудник", "employee__surname"), ("Оплата", "payment_method")],
+    models.Supplier: [("№", "pk"), ("Поставщик", "name"), ("Почта", "email")],
+    models.Supply: [("№", "pk"), ("Дата", "supply_date"), ("Поставщик", "supplier__name")],
+    models.ReturnDoc: [("№", "pk"), ("Дата", "return_date"), ("Продажа", "sale__sale_id"), ("Сотрудник", "employee__surname")],
+    models.WriteOff: [("№", "pk"), ("Дата", "write_off_date"), ("Причина", "reason")],
+    models.SaleProduct: [("№", "pk"), ("Продажа", "sale__sale_id"), ("Товар", "product__name"), ("Количество", "quantity")],
+    models.SupplyProduct: [("№", "pk"), ("Поставка", "supply__supply_id"), ("Товар", "product__name"), ("Количество", "quantity")],
+    models.ReturnProduct: [("№", "pk"), ("Возврат", "return_field__return_id"), ("Товар", "product__name"), ("Количество", "quantity")],
+    models.WriteOffProduct: [("№", "pk"), ("Списание", "write_off__write_off_id"), ("Товар", "product__name"), ("Количество", "quantity")],
+}
+
+
+def get_table(slug):
+    try:
+        return TABLES[slug]
+    except KeyError as exc:
+        raise Http404 from exc
+
+
+def allowed(user, slug, action="view"):
+    model = get_table(slug)["model"]
+    return user.has_perm(f"shop.{action}_{model._meta.model_name}")
+
+
+def check_table_permission(user, slug, action="view"):
+    if not allowed(user, slug, action):
+        raise PermissionDenied
+
+
+def value_at(obj, path):
+    value = obj
+    for part in path.split("__"):
+        value = getattr(value, part, None)
+        if value is None:
+            return "—"
+    return value if value != "" else "—"
+
+
+def reference_label(obj):
+    if isinstance(obj, models.Employee):
+        return f"{obj.surname} {obj.first_name} · {obj.position.name} · №{obj.pk}"
+    if isinstance(obj, models.Product):
+        return f"{obj.name} · {obj.category.name} · №{obj.pk}"
+    if isinstance(obj, models.Supplier):
+        return f"{obj.name} · №{obj.pk}"
+    return str(obj)
+
+
+def with_related_columns(queryset, model, columns):
+    paths = set()
+    for _, path in columns:
+        current_model = model
+        parts = path.split("__")
+        for index, part in enumerate(parts[:-1], start=1):
+            field = current_model._meta.get_field(part)
+            if not field.is_relation:
+                break
+            current_model = field.remote_field.model
+            paths.add("__".join(parts[:index]))
+    return queryset.select_related(*sorted(paths)) if paths else queryset
+
+
+def searchable(queryset, fields, query):
+    if not query:
+        return queryset
+    condition = Q()
+    model = queryset.model
+    for field_path in fields:
+        field = None
+        for part in field_path.split("__"):
+            field = model._meta.get_field(part)
+            if field.is_relation:
+                model = field.remote_field.model
+        if isinstance(field, models.models.IntegerField):
+            if query.isdigit():
+                condition |= Q(**{field_path: int(query)})
+        else:
+            condition |= Q(**{field_path + "__icontains": query})
+        model = queryset.model
+    return queryset.filter(condition)
+
+
+def add_filters(queryset, config, request):
+    for field in config.get("filters", ()):
+        value = request.GET.get(field, "")
+        if not value:
+            continue
+        model_field = config["model"]._meta.get_field(field)
+        target = model_field.remote_field.model if model_field.is_relation else None
+        try:
+            if target:
+                value = int(value)
+                queryset = queryset.filter(**{field + "_id": value})
+            else:
+                valid = {key for key, _ in model_field.choices}
+                if value not in valid:
+                    continue
+                queryset = queryset.filter(**{field: value})
+        except (TypeError, ValueError):
+            continue
+    date_field = config.get("date")
+    if date_field:
+        for param, lookup in (("date_from", "gte"), ("date_to", "lte")):
+            value = request.GET.get(param, "")
+            if value:
+                try:
+                    forms.DateField().clean(value)
+                except ValidationError:
+                    continue
+                queryset = queryset.filter(**{f"{date_field}__{lookup}": value})
+    return queryset
+
+
+def filter_context(config, request):
+    result = []
+    for field in config.get("filters", ()):
+        model_field = config["model"]._meta.get_field(field)
+        if model_field.is_relation:
+            related = model_field.remote_field.model
+            choices = [(item.pk, str(item), str(item.pk) == request.GET.get(field, "")) for item in related.objects.order_by("pk")]
+            result.append({"name": field, "label": model_field.verbose_name, "choices": choices})
+        else:
+            result.append({"name": field, "label": model_field.verbose_name,
+                           "choices": [(key, label, str(key) == request.GET.get(field, "")) for key, label in model_field.choices]})
+    return result
+
+
+@login_required
+@require_GET
+def table_index(request):
+    accessible = [(slug, config) for slug, config in TABLES.items() if allowed(request.user, slug)]
+    return render(request, "shop/table_index.html", {"tables": accessible, "table_page": True})
+
+
+@login_required
+@require_GET
+def table_list(request, slug):
+    config = get_table(slug)
+    check_table_permission(request.user, slug)
+    queryset = with_related_columns(config["model"].objects.all(), config["model"], config["columns"])
+    queryset = searchable(queryset, config.get("search", ()), request.GET.get("q", "").strip())
+    queryset = add_filters(queryset, config, request)
+    paginator = Paginator(queryset.order_by("pk"), 25)
+    page = paginator.get_page(request.GET.get("page"))
+    rows = [(obj, [value_at(obj, path) for _, path in config["columns"]]) for obj in page.object_list]
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+    return render(request, "shop/table_list.html", {
+        "table_config": config, "slug": slug, "page_obj": page, "rows": rows,
+        "filters": filter_context(config, request), "query": request.GET.get("q", ""),
+        "query_string": query_params.urlencode(),
+        "table_page": True, "can_add": allowed(request.user, slug, "add"),
+        "can_change": allowed(request.user, slug, "change"), "can_delete": allowed(request.user, slug, "delete"),
+    })
+
+
+def related_metadata(form, instance):
+    relations = {}
+    for name, field in form.fields.items():
+        if not isinstance(field, forms.ModelChoiceField):
+            continue
+        model = field.queryset.model
+        slug = MODEL_SLUGS.get(model)
+        if not slug:
+            continue
+        field.widget = forms.HiddenInput(attrs={"data-related-id": name})
+        selected_id = form.data.get(name) if form.is_bound else getattr(instance, name + "_id", "") if instance else ""
+        selected_label = ""
+        if selected_id:
+            try:
+                selected_label = reference_label(model.objects.select_related().get(pk=selected_id))
+            except (model.DoesNotExist, ValueError, TypeError):
+                pass
+        relations[name] = {"slug": slug, "label": selected_label}
+    return relations
+
+
+def make_form(config):
+    model = config["model"]
+    return modelform_factory(model, fields="__all__", widgets={
+        field.name: forms.DateInput(attrs={"type": "date"})
+        for field in model._meta.fields if isinstance(field, models.models.DateField)
+    })
+
+
+@login_required
+def table_form(request, slug, pk=None):
+    config = get_table(slug)
+    action = "change" if pk is not None else "add"
+    check_table_permission(request.user, slug, action)
+    model = config["model"]
+    instance = get_object_or_404(model, pk=pk) if pk is not None else None
+    form_class = make_form(config)
+    form = form_class(request.POST or None, instance=instance)
+    relations = related_metadata(form, instance)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"Запись сохранена в таблице «{config['title']}».")
+        return redirect("table-list", slug=slug)
+    return render(request, "shop/table_form.html", {
+        "table_config": config, "slug": slug, "form": form, "relations": relations,
+        "instance": instance, "table_page": True,
+    }, status=400 if request.method == "POST" and form.errors else 200)
+
+
+@login_required
+@require_POST
+def table_delete(request, slug, pk):
+    config = get_table(slug)
+    check_table_permission(request.user, slug, "delete")
+    record = get_object_or_404(config["model"], pk=pk)
+    try:
+        record.delete()
+    except ProtectedError:
+        messages.error(request, "Эту запись нельзя удалить: на неё ссылаются другие таблицы.")
+    else:
+        messages.success(request, "Запись удалена.")
+    return redirect("table-list", slug=slug)
+
+
+def reference_options(model, params):
+    queryset = model.objects.all()
+    search_fields = LOOKUP_SEARCH.get(model, ())
+    queryset = searchable(queryset, search_fields, params.get("q", "").strip())
+    extra_filters = {}
+    if model is models.Employee:
+        # В справочнике сотни должностей по товарам; ищем должность обычным поиском.
+        pass
+    elif model is models.Product:
+        # Категорий очень много, поэтому используем поиск по названию товара или категории.
+        pass
+    elif model is models.Sale:
+        choices = models.Sale._meta.get_field("payment_method").choices
+        extra_filters["payment_method"] = choices
+        if params.get("payment_method") in {key for key, _ in choices}:
+            queryset = queryset.filter(payment_method=params["payment_method"])
+        for param, lookup in (("date_from", "gte"), ("date_to", "lte")):
+            raw = params.get(param)
+            if raw:
+                try:
+                    value = forms.DateField().clean(raw)
+                except ValidationError:
+                    continue
+                queryset = queryset.filter(**{f"sale_date__{lookup}": value})
+    queryset = with_related_columns(queryset, model, LOOKUP_COLUMNS[model])
+    return queryset.order_by("pk"), extra_filters
+
+
+@login_required
+@require_GET
+def table_lookup(request, slug):
+    config = get_table(slug)
+    model = config["model"]
+    # Показать справочник разрешаем только если он используется в доступной для записи таблице.
+    allowed_reference = any(
+        request.user.has_perm(f"shop.{action}_{candidate._meta.model_name}")
+        and any(field.is_relation and field.remote_field.model is model for field in candidate._meta.fields)
+        for candidate in (entry["model"] for entry in TABLES.values())
+        for action in ("add", "change")
+    )
+    if not allowed_reference:
+        raise PermissionDenied
+    queryset, extra_filters = reference_options(model, request.GET)
+    page = Paginator(queryset, 12).get_page(request.GET.get("page"))
+    cols = LOOKUP_COLUMNS[model]
+    payload = {
+        "columns": [label for label, _ in cols],
+        "rows": [{"id": obj.pk, "label": reference_label(obj), "cells": [str(value_at(obj, path)) for _, path in cols]} for obj in page.object_list],
+        "page": page.number, "pages": page.paginator.num_pages, "count": page.paginator.count,
+        "filters": {name: list(options) for name, options in extra_filters.items()},
+        "date_filters": model is models.Sale,
+    }
+    return JsonResponse(payload)

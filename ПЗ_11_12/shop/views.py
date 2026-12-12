@@ -85,7 +85,7 @@ def render_reports(request, selected_forms=None, status=200):
 @require_GET
 def index(request):
     if not request.user.has_perms(REPORT_PERMISSIONS):
-        return redirect("admin:index")
+        return redirect("table-index")
     return render_reports(request)
 
 

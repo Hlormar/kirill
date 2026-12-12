@@ -52,7 +52,7 @@ def empty(canvas, box):
 
 
 def revenue_chart(canvas, box, chart):
-    panel(canvas, box, "Динамика выручки", "Выручка по дням, ₽")
+    panel(canvas, box, "Динамика выручки", chart.get("grouping_caption", "Выручка по дням") + ", ₽")
     values, labels = chart["values"], chart["labels"]
     if not values:
         return empty(canvas, box)

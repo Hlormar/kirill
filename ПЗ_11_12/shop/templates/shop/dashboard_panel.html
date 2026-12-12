@@ -36,9 +36,10 @@
 <div class="dashboard-grid">
     <section class="card revenue-panel is-active" id="revenue-panel" aria-labelledby="revenue-title">
         <h2 id="revenue-title">Динамика выручки</h2>
+        <p class="chart-caption">{{ dashboard_charts.revenue.grouping_caption }}</p>
         {% if dashboard_charts.revenue.labels %}
             <div class="chart-box">
-                <canvas id="revenue-chart" role="img" aria-label="Выручка по дням"></canvas>
+                <canvas id="revenue-chart" role="img" aria-label="{{ dashboard_charts.revenue.grouping_caption }}"></canvas>
             </div>
         {% else %}
             <p class="chart-empty">В выбранном периоде продаж нет.</p>

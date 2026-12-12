@@ -9,6 +9,7 @@ from pathlib import Path
 from django.core.paginator import Paginator
 from django.db import connection
 from django.db.models import Count, F, Max, Min, Sum
+from django.db.models.functions import TruncDate, TruncMonth, TruncYear
 from django.utils import timezone
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -246,7 +247,18 @@ def dashboard_data(start=None, end=None, payment_method=None):
     totals = sales.aggregate(revenue=Sum(sale_amount), quantity=Sum("quantity"))
     revenue = totals["revenue"] or Decimal(0)
     order_count = orders.count()
-    dates = list(sales.values("sale__sale_date").annotate(total=Sum(sale_amount)).order_by("sale__sale_date"))
+    date_bounds = sales.aggregate(first=Min("sale__sale_date"), last=Max("sale__sale_date"))
+    period_start = start or date_bounds["first"]
+    period_end = end or date_bounds["last"]
+    days_in_period = (period_end - period_start).days if period_start and period_end else 0
+    if days_in_period > 1095:
+        truncation, date_format, grouping_caption = TruncYear, "%Y", "по годам"
+    elif days_in_period > 62:
+        truncation, date_format, grouping_caption = TruncMonth, "%m.%Y", "по месяцам"
+    else:
+        truncation, date_format, grouping_caption = TruncDate, "%d.%m", "по дням"
+    dates = list(sales.annotate(chart_period=truncation("sale__sale_date")).values("chart_period")
+                 .annotate(total=Sum(sale_amount)).order_by("chart_period"))
     products = list(sales.values("product__category__name").annotate(
         total=Sum(sale_amount)).order_by("-total", "product__category__name"))
     employees = list(orders.values(
@@ -294,8 +306,9 @@ def dashboard_data(start=None, end=None, payment_method=None):
         "dashboard_period": period,
         "dashboard_updated": timezone.localtime().strftime("%H:%M"),
         "dashboard_charts": {
-            "revenue": {"labels": [row["sale__sale_date"].strftime("%d.%m") for row in dates],
-                        "values": [float(row["total"]) for row in dates]},
+            "revenue": {"labels": [row["chart_period"].strftime(date_format) for row in dates],
+                        "values": [float(row["total"]) for row in dates],
+                        "grouping_caption": f"Выручка {grouping_caption}"},
             "payments": {"labels": [row["payment_method"].capitalize() for row in methods],
                          "values": [row["total"] for row in methods]},
             "returns": {"labels": [item["name"] for item in return_summary],
