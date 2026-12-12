@@ -15,6 +15,10 @@
     const count = dialog.querySelector('[data-lookup-count]');
     const pageLabel = dialog.querySelector('[data-lookup-page]');
     const extra = dialog.querySelector('[data-extra-filters]');
+    if (dialog.open) dialog.close();
+    window.addEventListener('pageshow', () => {
+        if (dialog.open) dialog.close();
+    });
     let endpoint = '';
     let activeField = '';
     let currentPage = 1;
@@ -153,7 +157,7 @@
         const choice = event.target.closest('.lookup-choice');
         if (!choice) return;
         const hidden = document.querySelector(`[data-related-id="${CSS.escape(activeField)}"]`);
-        const picker = hidden?.closest('.edit-field')?.querySelector('[data-selection-label]');
+        const picker = hidden?.closest('.edit-field, .filter-picker')?.querySelector('[data-selection-label]');
         if (hidden && picker) {
             hidden.value = choice.dataset.id;
             hidden.dispatchEvent(new Event('change', {bubbles: true}));

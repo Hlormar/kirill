@@ -22,7 +22,7 @@ TABLES = {
     "categories": {"model": models.ProductCategory, "title": "Категории товаров", "columns": [("№", "pk"), ("Наименование", "name")], "search": ("name",)},
     "returns": {"model": models.ReturnDoc, "title": "Возвраты", "columns": [("№", "pk"), ("Продажа", "sale__sale_id"), ("Сотрудник", "employee__surname"), ("Дата возврата", "return_date")], "search": ("sale__sale_id", "employee__surname", "employee__first_name"), "date": "return_date"},
     "return-items": {"model": models.ReturnProduct, "title": "Строки возвратов", "columns": [("№", "pk"), ("Возврат", "return_field__return_id"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена", "unit_price")], "search": ("return_field__return_id", "return_field__sale__sale_id", "product__name")},
-    "sales": {"model": models.Sale, "title": "Продажи", "columns": [("№", "pk"), ("Дата", "sale_date"), ("Сотрудник", "employee__surname"), ("Оплата", "payment_method"), ("Маска карты", "masked_card")], "search": ("sale_id", "employee__surname", "employee__first_name", "payment_method"), "filters": ("payment_method",), "date": "sale_date"},
+    "sales": {"model": models.Sale, "title": "Продажи", "columns": [("№", "pk"), ("Дата", "sale_date"), ("Сотрудник", "employee__surname"), ("Оплата", "payment_method"), ("Маска карты", "masked_card")], "search": ("sale_id", "employee__surname", "employee__first_name", "payment_method"), "filters": ("payment_method",), "related_filters": ("employee",), "date": "sale_date"},
     "sale-items": {"model": models.SaleProduct, "title": "Строки продаж", "columns": [("№", "pk"), ("Продажа", "sale__sale_id"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена", "unit_price")], "search": ("sale__sale_id", "sale__employee__surname", "product__name"), "date": "sale__sale_date"},
     "suppliers": {"model": models.Supplier, "title": "Поставщики", "columns": [("№", "pk"), ("Наименование", "name"), ("Почта", "email")], "search": ("name", "email")},
     "supplies": {"model": models.Supply, "title": "Поставки", "columns": [("№", "pk"), ("Дата", "supply_date"), ("Поставщик", "supplier__name")], "search": ("supply_id", "supplier__name"), "date": "supply_date"},
@@ -148,6 +148,10 @@ def add_filters(queryset, config, request):
                 queryset = queryset.filter(**{field: value})
         except (TypeError, ValueError):
             continue
+    for field in config.get("related_filters", ()):
+        value = request.GET.get(f"{field}_id", "")
+        if value.isdigit():
+            queryset = queryset.filter(**{f"{field}_id": int(value)})
     date_field = config.get("date")
     if date_field:
         for param, lookup in (("date_from", "gte"), ("date_to", "lte")):
@@ -190,15 +194,33 @@ def table_list(request, slug):
     queryset = with_related_columns(config["model"].objects.all(), config["model"], config["columns"])
     queryset = searchable(queryset, config.get("search", ()), request.GET.get("q", "").strip())
     queryset = add_filters(queryset, config, request)
-    paginator = Paginator(queryset.order_by("pk"), 25)
+    valid_sort_fields = {field for _, field in config["columns"]}
+    selected_sort = request.GET.get("sort", "pk")
+    if selected_sort.lstrip("-") not in valid_sort_fields:
+        selected_sort = "pk"
+    order_fields = [selected_sort]
+    if selected_sort.lstrip("-") != "pk":
+        order_fields.append("pk")
+    paginator = Paginator(queryset.order_by(*order_fields), 25)
     page = paginator.get_page(request.GET.get("page"))
     rows = [(obj, [value_at(obj, path) for _, path in config["columns"]]) for obj in page.object_list]
     query_params = request.GET.copy()
     query_params.pop("page", None)
+    sort_links = {}
+    sort_directions = {}
+    for _, field in config["columns"]:
+        sort_directions[field] = ("desc" if selected_sort == f"-{field}" else "asc") if selected_sort.lstrip("-") == field else ""
+        next_sort = f"-{field}" if selected_sort == field else field
+        parameters = request.GET.copy()
+        parameters.pop("page", None)
+        parameters["sort"] = next_sort
+        sort_links[field] = "?" + parameters.urlencode()
     return render(request, "shop/table_list.html", {
         "table_config": config, "slug": slug, "page_obj": page, "rows": rows,
         "filters": filter_context(config, request), "query": request.GET.get("q", ""),
         "query_string": query_params.urlencode(),
+        "sort": selected_sort, "sort_links": sort_links, "sort_directions": sort_directions,
+        "related_filters": related_filter_context(config, request),
         "table_page": True, "can_add": allowed(request.user, slug, "add"),
         "can_change": allowed(request.user, slug, "change"), "can_delete": allowed(request.user, slug, "delete"),
     })
@@ -214,7 +236,7 @@ def related_metadata(form, instance):
         if not slug:
             continue
         field.widget = forms.HiddenInput(attrs={"data-related-id": name})
-        selected_id = form.data.get(name) if form.is_bound else getattr(instance, name + "_id", "") if instance else ""
+        selected_id = form[name].value()
         selected_label = ""
         if selected_id:
             try:
@@ -225,10 +247,34 @@ def related_metadata(form, instance):
     return relations
 
 
+def related_filter_context(config, request):
+    result = []
+    for name in config.get("related_filters", ()):
+        model_field = config["model"]._meta.get_field(name)
+        related_model = model_field.remote_field.model
+        if not request.user.has_perm(f"shop.view_{related_model._meta.model_name}"):
+            continue
+        slug = MODEL_SLUGS.get(related_model)
+        if not slug:
+            continue
+        value = request.GET.get(f"{name}_id", "")
+        selected_label = f"Все: {model_field.verbose_name}"
+        if value.isdigit():
+            try:
+                selected_label = reference_label(related_model.objects.select_related().get(pk=int(value)))
+            except related_model.DoesNotExist:
+                value = ""
+        result.append({
+            "name": name, "parameter": f"{name}_id", "label": model_field.verbose_name,
+            "slug": slug, "value": value, "selected_label": selected_label,
+        })
+    return result
+
+
 def make_form(config):
     model = config["model"]
     return modelform_factory(model, fields="__all__", widgets={
-        field.name: forms.DateInput(attrs={"type": "date"})
+        field.name: forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
         for field in model._meta.fields if isinstance(field, models.models.DateField)
     })
 
@@ -308,7 +354,8 @@ def table_lookup(request, slug):
         for candidate in (entry["model"] for entry in TABLES.values())
         for action in ("add", "change")
     )
-    if not allowed_reference:
+    can_view_reference = request.user.has_perm(f"shop.view_{model._meta.model_name}")
+    if not allowed_reference and not can_view_reference:
         raise PermissionDenied
     queryset, extra_filters = reference_options(model, request.GET)
     page = Paginator(queryset, 12).get_page(request.GET.get("page"))
