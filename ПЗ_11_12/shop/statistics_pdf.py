@@ -153,7 +153,7 @@ def products_chart(canvas, box, chart, page=1, order="desc"):
 
 
 def activity_chart(canvas, box, chart):
-    panel(canvas, box, "Продажи и возвраты (последний месяц периода)", f'За период: продаж {chart["total_sales"]}, возвратов {chart["total_returns"]}')
+    panel(canvas, box, "Продажи и возвраты", f'{chart.get("grouping_caption", "Операции по дням")} · продаж {chart["total_sales"]}, возвратов {chart["total_returns"]}')
     if not chart["labels"]:
         return empty(canvas, box)
     x, y, width, height = box

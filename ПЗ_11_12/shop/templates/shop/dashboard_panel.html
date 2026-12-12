@@ -30,7 +30,7 @@
     <button type="button" role="tab" aria-selected="true" aria-controls="revenue-panel" data-panel="revenue-panel">Выручка</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="payments-panel" data-panel="payments-panel" tabindex="-1">Оплата</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="products-panel" data-panel="products-panel" tabindex="-1">Категории</button>
-    <button type="button" role="tab" aria-selected="false" aria-controls="activity-panel" data-panel="activity-panel" tabindex="-1">Продажи и возвраты (последний месяц периода)</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="activity-panel" data-panel="activity-panel" tabindex="-1">Продажи и возвраты</button>
     <button type="button" role="tab" aria-selected="false" aria-controls="employees-panel" data-panel="employees-panel" tabindex="-1">Сотрудники</button>
 </div>
 <div class="dashboard-grid">
@@ -92,14 +92,14 @@
         {% endif %}
     </section>
     <section class="card activity-panel" id="activity-panel" aria-labelledby="activity-title">
-        <h2 id="activity-title">Продажи и возвраты (последний месяц периода)</h2>
+        <h2 id="activity-title">Продажи и возвраты</h2>
         <p class="chart-caption">
-            За период: продаж {{ dashboard_charts.activity.total_sales }},
+            {{ dashboard_charts.activity.grouping_caption }} · за период: продаж {{ dashboard_charts.activity.total_sales }},
             возвратов {{ dashboard_charts.activity.total_returns }}
         </p>
         {% if dashboard_charts.activity.labels %}
             <div class="chart-box">
-                <canvas id="activity-chart" role="img" aria-label="Продажи и возвраты по дням"></canvas>
+                <canvas id="activity-chart" role="img" aria-label="{{ dashboard_charts.activity.grouping_caption }}"></canvas>
             </div>
         {% else %}
             <p class="chart-empty">В выбранном периоде продаж нет.</p>

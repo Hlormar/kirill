@@ -1,6 +1,5 @@
 # выборки отчёты и расчёты
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
 from decimal import Decimal
 from html import escape
 from io import BytesIO
@@ -244,19 +243,25 @@ def dashboard_data(start=None, end=None, payment_method=None):
     if end:
         sales = sales.filter(sale__sale_date__lte=end)
         orders = orders.filter(sale_date__lte=end)
+
     totals = sales.aggregate(revenue=Sum(sale_amount), quantity=Sum("quantity"))
     revenue = totals["revenue"] or Decimal(0)
     order_count = orders.count()
     date_bounds = sales.aggregate(first=Min("sale__sale_date"), last=Max("sale__sale_date"))
     period_start = start or date_bounds["first"]
     period_end = end or date_bounds["last"]
+    if period_start and period_end and period_end < period_start:
+        period_start = period_end = period_start
     days_in_period = (period_end - period_start).days if period_start and period_end else 0
-    if days_in_period > 1095:
-        truncation, date_format, grouping_caption = TruncYear, "%Y", "по годам"
-    elif days_in_period > 62:
+    months_in_period = ((period_end.year - period_start.year) * 12
+                        + period_end.month - period_start.month) if period_start and period_end else 0
+    if days_in_period <= 31:
+        truncation, date_format, grouping_caption = TruncDate, "%d.%m", "по дням"
+    elif months_in_period <= 12:
         truncation, date_format, grouping_caption = TruncMonth, "%m.%Y", "по месяцам"
     else:
-        truncation, date_format, grouping_caption = TruncDate, "%d.%m", "по дням"
+        truncation, date_format, grouping_caption = TruncYear, "%Y", "по годам"
+
     dates = list(sales.annotate(chart_period=truncation("sale__sale_date")).values("chart_period")
                  .annotate(total=Sum(sale_amount)).order_by("chart_period"))
     products = list(sales.values("product__category__name").annotate(
@@ -273,6 +278,7 @@ def dashboard_data(start=None, end=None, payment_method=None):
     ]
     for method in payment_methods:
         method["percent"] = round(method["count"] * 100 / period_order_count) if period_order_count else 0
+
     returns = ReturnDoc.objects.all()
     if payment_method:
         returns = returns.filter(sale__payment_method=payment_method)
@@ -285,20 +291,18 @@ def dashboard_data(start=None, end=None, payment_method=None):
         {"name": "Продажи", "count": order_count},
         {"name": "Возвраты", "count": return_count},
     ]
-    daily_orders = dict(orders.values("sale_date").annotate(total=Count("pk")).values_list("sale_date", "total"))
-    daily_returns = dict(returns.values("return_date").annotate(total=Count("pk")).values_list("return_date", "total"))
-    activity_start = start or min((*daily_orders.keys(), *daily_returns.keys()), default=None)
-    activity_end = end or max((*daily_orders.keys(), *daily_returns.keys()), default=None)
-    activity_days = []
-    if activity_start and activity_end:
-        activity_start = max(activity_start, activity_end - timedelta(days=29))
-        day = activity_start
-        while day <= activity_end:
-            activity_days.append(day)
-            day += timedelta(days=1)
-    since = start or min(daily_orders, default=None)
-    until = end or max(daily_orders, default=None)
+    activity_sales = list(orders.annotate(chart_period=truncation("sale_date")).values("chart_period")
+                          .annotate(total=Count("pk")).order_by("chart_period"))
+    activity_returns = list(returns.annotate(chart_period=truncation("return_date")).values("chart_period")
+                            .annotate(total=Count("pk")).order_by("chart_period"))
+    sales_by_period = {row["chart_period"]: row["total"] for row in activity_sales}
+    returns_by_period = {row["chart_period"]: row["total"] for row in activity_returns}
+    activity_periods = sorted(set(sales_by_period) | set(returns_by_period))
+    order_bounds = orders.aggregate(first=Min("sale_date"), last=Max("sale_date"))
+    since = start or order_bounds["first"]
+    until = end or order_bounds["last"]
     period = f"{since:%d.%m.%Y} — {until:%d.%m.%Y}" if since and until else "За всё время"
+
     return {
         "metrics": {"revenue": money(revenue), "orders": order_count,
                     "average": money(revenue / order_count if order_count else Decimal(0)),
@@ -312,7 +316,7 @@ def dashboard_data(start=None, end=None, payment_method=None):
             "payments": {"labels": [row["payment_method"].capitalize() for row in methods],
                          "values": [row["total"] for row in methods]},
             "returns": {"labels": [item["name"] for item in return_summary],
-                         "values": [item["count"] for item in return_summary]},
+                        "values": [item["count"] for item in return_summary]},
             "products": {"labels": [row["product__category__name"] for row in products],
                          "values": [float(row["total"]) for row in products]},
             "employees": {
@@ -320,11 +324,12 @@ def dashboard_data(start=None, end=None, payment_method=None):
                 "values": [row["total"] for row in employees],
             },
             "activity": {
-                "labels": [day.strftime("%d.%m") for day in activity_days],
-                "sales": [daily_orders.get(day, 0) for day in activity_days],
-                "returns": [daily_returns.get(day, 0) for day in activity_days],
+                "labels": [value.strftime(date_format) for value in activity_periods],
+                "sales": [sales_by_period.get(value, 0) for value in activity_periods],
+                "returns": [returns_by_period.get(value, 0) for value in activity_periods],
+                "grouping_caption": f"Операции {grouping_caption}",
                 "total_sales": order_count,
-                "total_returns": returns.count(),
+                "total_returns": return_count,
             },
         },
         "payment_methods": payment_methods,

@@ -32,11 +32,15 @@ def prepare(postgres_bin=None):
     environment.update(PGHOST=config['host'], PGPORT=str(config['port']), PGDATABASE=config['database'],
                        PGUSER=config['user'], PGPASSWORD=options['password'], PYTHONUTF8='1', PYTHONIOENCODING='utf-8')
     if not existing:
-        print('Загрузка схемы и 3900 записей из database.sql...', flush=True)
+        print('Загрузка схемы и исходных данных из database.sql...', flush=True)
         run_process([config['bin'] + '/psql.exe', '-X', '-v', 'ON_ERROR_STOP=1', '-1',
                      '-d', config['database'], '-f', ROOT / 'database.sql'], env=environment, log=RUNTIME / 'import.log')
     else:
         print('Предметные таблицы уже существуют: записи сохраняются.', flush=True)
+    print('Проверка многолетнего набора для статистики...', flush=True)
+    run_process([config['bin'] + '/psql.exe', '-X', '-v', 'ON_ERROR_STOP=1', '-1',
+                 '-d', config['database'], '-f', ROOT / 'dashboard_demo.sql'],
+                env=environment, log=RUNTIME / 'dashboard-demo-data.log')
     for arguments in [('migrate', '--noinput'), ('demo_users',), ('check',)]:
         result = run_process([sys.executable, ROOT / 'manage.py', *arguments], env=environment)
         print(result.stdout, end='', flush=True)
