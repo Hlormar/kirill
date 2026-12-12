@@ -15,7 +15,8 @@
     const count = dialog.querySelector('[data-lookup-count]');
     const pageLabel = dialog.querySelector('[data-lookup-page]');
     const extra = dialog.querySelector('[data-extra-filters]');
-    if (dialog.open) dialog.close();
+    const previous = dialog.querySelector('[data-lookup-prev]');
+    const next = dialog.querySelector('[data-lookup-next]');
     window.addEventListener('pageshow', () => {
         if (dialog.open) dialog.close();
     });
@@ -23,7 +24,13 @@
     let activeField = '';
     let currentPage = 1;
     let pageCount = 1;
-    let loading = false;
+    let pending;
+    dialog.addEventListener('close', () => {
+        if (dialog.open) return;
+        pending?.abort();
+        endpoint = '';
+        activeField = '';
+    });
 
     function addFilter(labelText, name, options, type = 'select') {
         const label = document.createElement('label');
@@ -50,30 +57,42 @@
         extra.append(label);
     }
 
-    function showLoading() {
+    function showMessage(message) {
         body.replaceChildren();
         const row = document.createElement('tr');
         const cell = document.createElement('td');
         cell.colSpan = 10;
-        cell.textContent = 'Загрузка...';
+        cell.textContent = message;
         row.append(cell);
         body.append(row);
-        loading = true;
-        body.setAttribute('aria-busy', 'true');
-        dialog.querySelector('[data-lookup-prev]').disabled = true;
-        dialog.querySelector('[data-lookup-next]').disabled = true;
+        dialog.querySelector('.lookup-table-scroll').scrollTop = 0;
     }
 
     async function loadRecords(page = 1) {
-        if (loading) return;
-        loading = true;
+        if (!dialog.open || !endpoint || !activeField) return;
+        pending?.abort();
+        const request = new AbortController();
+        pending = request;
         const params = new URLSearchParams(new FormData(searchForm));
         params.set('page', String(page));
-        showLoading();
+        previous.disabled = next.disabled = true;
+        body.setAttribute('aria-busy', 'true');
+        showMessage('Загрузка...');
         try {
-            const response = await fetch(`${endpoint}?${params}`, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
-            if (!response.ok) throw new Error('Не удалось загрузить список. Проверьте доступ и повторите поиск.');
+            const response = await fetch(`${endpoint}?${params}`, {
+                headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'},
+                signal: request.signal,
+            });
+            if (response.redirected || response.status === 403) {
+                showMessage('Проверьте, что вы вошли в систему и у вас есть доступ к списку.');
+                count.textContent = 'Список недоступен.';
+                return;
+            }
+            if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) {
+                throw new Error('Invalid lookup response');
+            }
             const result = await response.json();
+            if (request.signal.aborted || !dialog.open) return;
             currentPage = result.page;
             pageCount = Math.max(1, result.pages);
             head.replaceChildren();
@@ -85,14 +104,7 @@
             });
             head.append(headRow);
             body.replaceChildren();
-            if (!result.rows.length) {
-                const row = document.createElement('tr');
-                const cell = document.createElement('td');
-                cell.colSpan = result.columns.length + 1;
-                cell.textContent = 'По этим условиям записей нет.';
-                row.append(cell);
-                body.append(row);
-            }
+            if (!result.rows.length) showMessage('По этим условиям записей нет.');
             result.rows.forEach((record) => {
                 const row = document.createElement('tr');
                 record.cells.forEach((value) => {
@@ -113,8 +125,6 @@
             });
             count.textContent = `Найдено: ${result.count}`;
             pageLabel.textContent = `Страница ${currentPage} из ${pageCount}`;
-            dialog.querySelector('[data-lookup-prev]').disabled = currentPage <= 1;
-            dialog.querySelector('[data-lookup-next]').disabled = currentPage >= pageCount;
             if (!extra.childElementCount) {
                 const labels = {position: 'Должность', category: 'Категория', payment_method: 'Способ оплаты'};
                 Object.entries(result.filters).forEach(([name, options]) => addFilter(labels[name] || name, name, options));
@@ -124,19 +134,16 @@
                 }
             }
         } catch (error) {
-            body.replaceChildren();
-            const row = document.createElement('tr');
-            const cell = document.createElement('td');
-            cell.colSpan = 10;
-            cell.textContent = error.message;
-            row.append(cell);
-            body.append(row);
-            count.textContent = 'Не удалось получить список записей.';
+            if (request.signal.aborted) return;
+            showMessage('Не удалось загрузить записи. Нажмите «Найти», чтобы повторить запрос.');
+            count.textContent = 'Ошибка загрузки.';
         } finally {
-            loading = false;
-            body.removeAttribute('aria-busy');
-            dialog.querySelector('[data-lookup-prev]').disabled = currentPage <= 1;
-            dialog.querySelector('[data-lookup-next]').disabled = currentPage >= pageCount;
+            if (pending === request) {
+                pending = null;
+                body.removeAttribute('aria-busy');
+                previous.disabled = currentPage <= 1;
+                next.disabled = currentPage >= pageCount;
+            }
         }
     }
 
@@ -144,6 +151,9 @@
         button.addEventListener('click', () => {
             endpoint = button.dataset.url;
             activeField = button.dataset.field;
+            currentPage = pageCount = 1;
+            head.replaceChildren();
+            count.textContent = pageLabel.textContent = '';
             searchForm.reset();
             extra.replaceChildren();
             dialog.showModal();
@@ -166,6 +176,6 @@
         dialog.close();
     });
     searchForm.addEventListener('submit', (event) => { event.preventDefault(); loadRecords(1); });
-    dialog.querySelector('[data-lookup-prev]').addEventListener('click', () => loadRecords(currentPage - 1));
-    dialog.querySelector('[data-lookup-next]').addEventListener('click', () => loadRecords(currentPage + 1));
+    previous.addEventListener('click', () => loadRecords(currentPage - 1));
+    next.addEventListener('click', () => loadRecords(currentPage + 1));
 })();

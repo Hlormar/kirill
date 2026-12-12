@@ -1,0 +1,26 @@
+{# выбор связанной записи в таблице #}
+<dialog class="lookup-dialog" id="lookup-dialog" aria-labelledby="lookup-title">
+    <div class="lookup-header">
+        <div>
+            <h2 id="lookup-title">Выбор записи</h2>
+            <p data-lookup-count class="muted" role="status"></p>
+        </div>
+        <button type="button" class="secondary" data-close-lookup>Закрыть</button>
+    </div>
+    <form class="lookup-filters" data-lookup-form>
+        <label>Поиск<input type="search" name="q" placeholder="Номер, фамилия или название" autofocus></label>
+        <div data-extra-filters class="lookup-extra-filters"></div>
+        <button type="submit">Найти</button>
+    </form>
+    <div class="table-scroll lookup-table-scroll">
+        <table class="record-table lookup-table">
+            <thead data-lookup-head></thead>
+            <tbody data-lookup-body></tbody>
+        </table>
+    </div>
+    <div class="lookup-footer">
+        <button class="secondary" type="button" data-lookup-prev disabled>Назад</button>
+        <span data-lookup-page></span>
+        <button class="secondary" type="button" data-lookup-next disabled>Далее</button>
+    </div>
+</dialog>

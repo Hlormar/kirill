@@ -7,12 +7,14 @@
     <title>{% block title %}Строительный магазин{% endblock %}</title>
     <link rel="stylesheet" href="/static/shop/dashboard.css?v=20261212-sort-icon">
     <link rel="stylesheet" href="/static/shop/navigation.css?v=20261207-menu">
-    <link rel="stylesheet" href="/static/shop/tables.css?v=20261213-table-tools">
+    <link rel="stylesheet" href="/static/shop/tables.css?v=20261213-dialog-layout">
 </head>
 <body class="{% block body_class %}{% endblock %}">
     <header class="site-header">
         {% if dashboard_page %}
             {% include 'shop/header.html' with app_section='dashboard' %}
+        {% elif table_page %}
+            {% include 'shop/header.html' with app_section='tables' %}
         {% else %}
             {% include 'shop/header.html' with app_section='reports' %}
         {% endif %}
