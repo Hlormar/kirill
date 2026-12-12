@@ -12,6 +12,7 @@
                 <label for="{{ period.end.id_for_label }}">{{ period.end.label }}{{ period.end }}{{ period.end.errors }}</label>
             </div>
             {{ period.non_field_errors }}
+            {% include 'shop/range_hint.html' with info=sales_context.range_info %}
             <div class="report-actions">
                 <button type="submit">Скачать продажи Word</button>
                 <button class="secondary" type="submit" formaction="{% url 'preview' 'sales' %}" data-preview>Показать предпросмотр</button>
@@ -25,6 +26,7 @@
             </div>
             {{ supplies.non_field_errors }}
             <p class="field-hint">Отбор по общей сумме документа поставки.</p>
+            {% include 'shop/range_hint.html' with info=supplies_context.range_info %}
             <div class="report-actions">
                 <button type="submit">Скачать поставки PDF</button>
                 <button class="secondary" type="submit" formaction="{% url 'preview' 'supplies' %}" data-preview>Показать предпросмотр</button>
@@ -36,4 +38,4 @@
 {% include 'shop/report_preview.html' with data=sales_context %}
 {% include 'shop/report_preview.html' with data=supplies_context %}
 {% endblock %}
-{% block scripts %}<script src="/static/shop/reports.js?v=20261204-dashboard3" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/shop/range_hints.js?v=1" defer></script><script src="/static/shop/reports.js?v=20261213-range" defer></script>{% endblock %}

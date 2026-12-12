@@ -1,6 +1,7 @@
 {# предпросмотр данных отчёта #}
 <section class="card dataset" id="{{ data.section_id }}" aria-labelledby="{{ data.section_id }}-title">
     <h2 id="{{ data.section_id }}-title">{{ data.title }}</h2>
+    <div {% if not data.range_info.message %}hidden{% endif %}>{% include 'shop/range_hint.html' with info=data.range_info %}</div>
     {% if data.invalid_form %}
         <div class="preview-errors" role="alert">
             {{ data.invalid_form.non_field_errors }}

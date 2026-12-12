@@ -18,8 +18,12 @@
             const section = parsed.getElementById(targetId);
             if (!section) throw new Error();
             target.replaceWith(section);
-            status.textContent = response.ok ? 'Предпросмотр обновлён.' : 'Исправьте условия отбора.';
-            section.scrollIntoView({behavior: 'smooth', block: 'start'});
+            const form = document.querySelector(`.report-form[data-preview-target="${targetId}"]`);
+            const range = section.querySelector('[data-range-result]');
+            if (range) form?.querySelector('[data-range-result]')?.replaceWith(range.cloneNode(true));
+            const message = range?.querySelector('.range-message');
+            status.textContent = response.ok ? (message && !message.hidden ? message.textContent : 'Предпросмотр обновлён.') : 'Исправьте условия отбора.';
+            if (!button || !message || message.hidden) section.scrollIntoView({behavior: 'smooth', block: 'start'});
         } catch (error) {
             if (error.name !== 'AbortError') status.textContent = 'Не удалось обновить предпросмотр. Попробуйте ещё раз.';
         } finally {

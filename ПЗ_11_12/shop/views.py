@@ -8,7 +8,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
-from .reports import REPORTS, dashboard_bounds, dashboard_data, in_worker, make_docx, make_pdf, preview_data
+from .reports import REPORTS, dashboard_bounds, dashboard_data, in_worker, make_docx, make_pdf, preview_data, range_info
 from .statistics_pdf import make_statistics_pdf
 
 REPORT_PERMISSIONS = ("shop.view_saleproduct", "shop.view_supplyproduct")
@@ -56,7 +56,8 @@ def preview_context(kind, form, page=None):
     result = in_worker(preview_data, selections, page if kind == "sales" else None,
                        page if kind == "supplies" else None)
     query = urlencode({key: value for key, value in (filters or {}).items() if value is not None})
-    return {"preview": result[kind + "_preview"], "kind": kind,
+    result = result[kind + "_preview"]
+    return {"preview": result, "kind": kind, "range_info": result["range_info"] if result else in_worker(range_info, kind, form.cleaned_data if form.is_bound else {}),
         "title": "Продажи для отчёта" if kind == "sales" else "Поставки для отчёта",
         "section_id": kind + "-data", "query": query,
         "preview_url": reverse("preview", args=[kind]), "invalid_form": form if not valid else None}
@@ -150,7 +151,7 @@ def dashboard_response(request, export=False):
                 "Content-Disposition": 'attachment; filename="statistics.pdf"',
                 "Cache-Control": "private, no-store",
             })
-        context.update(in_worker(dashboard_data, filters.get("start"), filters.get("end"), filters.get("payment_method")))
+        context.update(in_worker(dashboard_data, filters.get("start"), filters.get("end"), filters.get("payment_method"), available=initial))
         context.update(chart_state)
         context["payment_label"] = dict(DashboardFilters.base_fields["payment_method"].choices).get(filters.get("payment_method") or "", "Все способы оплаты")
         query = urlencode({
@@ -161,6 +162,8 @@ def dashboard_response(request, export=False):
             "dash-employees-order": chart_state["employees_order"],
         })
         context["statistics_export_url"] = reverse("dashboard_export") + "?" + query
+    else:
+        context["range_info"] = in_worker(range_info, "dashboard", form.cleaned_data if form.is_bound else {}, bounds=initial)
     return render(request, "shop/dashboard.html", context, status=200 if valid else 400)
 
 

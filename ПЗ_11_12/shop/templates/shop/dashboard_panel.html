@@ -42,7 +42,7 @@
                 <canvas id="revenue-chart" role="img" aria-label="{{ dashboard_charts.revenue.grouping_caption }}"></canvas>
             </div>
         {% else %}
-            <p class="chart-empty">В выбранном периоде продаж нет.</p>
+            <p class="chart-empty">{% if range_info.empty %}Нет данных за выбранный период.{% else %}В выбранном периоде продаж нет.{% endif %}</p>
         {% endif %}
     </section>
     <section class="card payments-panel" id="payments-panel" aria-labelledby="payments-title">
@@ -65,7 +65,7 @@
                 {% endfor %}
             </ul>
         {% else %}
-            <p class="chart-empty">В выбранном периоде продаж нет.</p>
+            <p class="chart-empty">{% if range_info.empty %}Нет данных за выбранный период.{% else %}В выбранном периоде продаж нет.{% endif %}</p>
         {% endif %}
     </section>
     <section class="card products-panel" id="products-panel" aria-labelledby="products-title">
@@ -88,7 +88,7 @@
                 <button type="button" class="secondary" data-products-next aria-label="Следующая страница категорий">→</button>
             </div>
         {% else %}
-            <p class="chart-empty">В выбранном периоде продаж нет.</p>
+            <p class="chart-empty">{% if range_info.empty %}Нет данных за выбранный период.{% else %}В выбранном периоде продаж нет.{% endif %}</p>
         {% endif %}
     </section>
     <section class="card activity-panel" id="activity-panel" aria-labelledby="activity-title">
@@ -102,7 +102,7 @@
                 <canvas id="activity-chart" role="img" aria-label="{{ dashboard_charts.activity.grouping_caption }}"></canvas>
             </div>
         {% else %}
-            <p class="chart-empty">В выбранном периоде продаж нет.</p>
+            <p class="chart-empty">{% if range_info.empty %}Нет данных за выбранный период.{% else %}В выбранном периоде продаж нет.{% endif %}</p>
         {% endif %}
     </section>
     <section class="card employees-panel" id="employees-panel" aria-labelledby="employees-title">
@@ -125,7 +125,7 @@
                 <button type="button" class="secondary" data-employees-next aria-label="Следующая страница сотрудников">→</button>
             </div>
         {% else %}
-            <p class="chart-empty">В выбранном периоде продаж нет.</p>
+            <p class="chart-empty">{% if range_info.empty %}Нет данных за выбранный период.{% else %}В выбранном периоде продаж нет.{% endif %}</p>
         {% endif %}
     </section>
 </div>

@@ -34,6 +34,43 @@ def money(value):
     return f"{value:,.2f}".replace(",", " ").replace(".", ",")
 
 
+def supply_totals():
+    return SupplyProduct.objects.values("supply_id").annotate(
+        total=Sum(F("quantity") * F("supplier_price")))
+
+
+def range_info(kind, filters, empty=False, bounds=None):
+    """Границы всей выборки и пояснение для выбранных условий."""
+    if kind == "supplies":
+        bounds = supply_totals().aggregate(start=Min("total"), end=Max("total"))
+        lower, upper = filters.get("min_total"), filters.get("max_total")
+        title = "Суммы поставок"
+        no_data = "Нет данных по выбранным суммам."
+        partial = "Часть диапазона выходит за пределы сумм поставок."
+    else:
+        if bounds is None:
+            bounds = SaleProduct.objects.aggregate(start=Min("sale__sale_date"), end=Max("sale__sale_date"))
+        lower, upper = filters.get("start"), filters.get("end")
+        title = "Продажи и возвраты" if kind == "dashboard" else "Продажи"
+        no_data = "Нет данных за выбранный период."
+        partial = "Часть периода выходит за пределы доступных дат."
+
+    first, last = bounds["start"], bounds["end"]
+    if first is None:
+        return {"message": "Нет данных для выбранных условий.", "empty": True}
+    if kind == "supplies":
+        label = f"{title} от {money(first)} до {money(last)} ₽"
+        low, high = str(first), str(last)
+    else:
+        label = f"{title} с {first:%d.%m.%Y} по {last:%d.%m.%Y}"
+        low, high = first.isoformat(), last.isoformat()
+    outside = (lower is not None and lower > last) or (upper is not None and upper < first)
+    overlaps = (lower is not None and lower < first) or (upper is not None and upper > last)
+    message = no_data if empty or outside else partial if overlaps else ""
+    return {"low": low, "high": high, "label": label, "no_data": no_data, "partial": partial,
+            "empty": empty or outside, "message": message}
+
+
 def rows_for(kind, start=None, end=None, min_total=None, max_total=None):
     if kind == "sales":
         qs = SaleProduct.objects.select_related("sale__employee", "product")
@@ -43,8 +80,7 @@ def rows_for(kind, start=None, end=None, min_total=None, max_total=None):
         date_field = "supply__supply_date"
         if min_total is not None or max_total is not None:
             # Отбор по сумме всего документа, включая все его товарные строки.
-            supplies = SupplyProduct.objects.values("supply_id").annotate(
-                total=Sum(F("quantity") * F("supplier_price")))
+            supplies = supply_totals()
             if min_total is not None:
                 supplies = supplies.filter(total__gte=min_total)
             if max_total is not None:
@@ -73,6 +109,7 @@ def preview_data(filters, sales_page=None, supplies_page=None):
         rows = list(rows_for(kind, **filters[kind]))
         paginator = Paginator(rows, 15)
         previews[kind + "_preview"] = {
+            "range_info": range_info(kind, filters[kind], empty=not rows),
             "page": paginator.get_page(page_number),
             "count": len(rows),
             "total": sum((row[-1] for row in rows), Decimal(0)),
@@ -120,6 +157,9 @@ def make_pdf(kind, start=None, end=None, min_total=None, max_total=None):
         canvas.setFont("Report", 9)
         canvas.drawRightString(document.pagesize[0] - 44, 24, str(document.page))
 
+    if not rows:
+        info = range_info(kind, {"min_total": min_total, "max_total": max_total}, empty=True)
+        criteria += " " + info["message"] + (f' ({info["label"]})' if info.get("label") else "")
     doc.build([
         Paragraph(title, heading), Spacer(1, 10),
         Paragraph(f"{criteria} Строк: {len(rows)}. Итого: {money(total)} ₽.", body),
@@ -162,6 +202,10 @@ def make_docx(kind, start=None, end=None):
     until = end.strftime("%d.%m.%Y") if end else "последняя дата"
     document.add_paragraph(f"Период {since} — {until}")
     document.add_paragraph(f"Строк {len(rows)}. Итого {money(total)} ₽.")
+    if not rows:
+        info = range_info(kind, {"start": start, "end": end}, empty=True)
+        document.add_paragraph(info["message"] + (f' ({info["label"]})' if info.get("label") else ""))
+
 
     table = document.add_table(rows=1, cols=len(headers))
     table.autofit = False
@@ -233,13 +277,15 @@ def dashboard_bounds():
     return {**operation_bounds(Sale.objects.all(), ReturnDoc.objects.all()), "payment_method": ""}
 
 
-def dashboard_data(start=None, end=None, payment_method=None):
+def dashboard_data(start=None, end=None, payment_method=None, available=None):
     sale_amount = F("quantity") * F("unit_price")
     orders = Sale.objects.all()
     returns = ReturnDoc.objects.all()
     if payment_method:
         orders = orders.filter(payment_method=payment_method)
         returns = returns.filter(sale__payment_method=payment_method)
+    if available is None:
+        available = dashboard_bounds()
     if start:
         orders = orders.filter(sale_date__gte=start)
         returns = returns.filter(return_date__gte=start)
@@ -251,7 +297,7 @@ def dashboard_data(start=None, end=None, payment_method=None):
     totals = sales.aggregate(revenue=Sum(sale_amount), quantity=Sum("quantity"))
     revenue = totals["revenue"] or Decimal(0)
     order_count = orders.count()
-    bounds = operation_bounds(orders, returns) if not (start and end) else {}
+    bounds = operation_bounds(orders, returns) if not (start and end) else available
     period_start = start or bounds.get("start")
     period_end = end or bounds.get("end")
     days_in_period = 0
@@ -307,6 +353,8 @@ def dashboard_data(start=None, end=None, payment_method=None):
         period = "За всё время"
 
     return {
+        "range_info": range_info("dashboard", {"start": start, "end": end},
+                                 empty=not (order_count or return_count), bounds=available),
         "metrics": {"revenue": money(revenue), "orders": order_count,
                     "average": money(revenue / order_count if order_count else Decimal(0)),
                     "quantity": money(totals["quantity"] or Decimal(0))},

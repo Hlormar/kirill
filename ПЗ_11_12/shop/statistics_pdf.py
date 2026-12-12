@@ -219,6 +219,9 @@ def make_statistics_pdf(start=None, end=None, payment_method=None, products_page
     text(canvas, 24, height - 37, "Статистика магазина", 21)
     payment_label = payment_method.capitalize() if payment_method else "Все способы оплаты"
     text(canvas, 24, height - 55, f'{data["dashboard_period"]} · {payment_label}', 9, MUTED)
+    info = data["range_info"]
+    if info["message"]:
+        text(canvas, 24, height - 68, info["message"] + (f' ({info["label"]})' if info.get("label") else ""), 8, MUTED)
     text(canvas, width - 24, height - 35, timezone.localtime().strftime("Сформировано %d.%m.%Y %H:%M"), 7, MUTED, "right")
     content_width = width - 48
     metric_width = (content_width - 30) / 4

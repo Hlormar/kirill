@@ -121,3 +121,10 @@ td, th { padding: 10px 6px; border-bottom: 1px solid #e0e9e3; }
  .metric { padding: 7px 10px; gap: 3px; }.metric > span { font-size: .65rem; }.metric strong { font-size: 1.2rem; }
  .dashboard-grid > .card { padding: 12px; }.dashboard-grid h2 { font-size: .9rem; }
 }
+.range-hint { display: grid; gap: 5px; font-size: .78rem; line-height: 1.4; }
+.range-label { color: #62736a; }
+.range-message:not([hidden]) { display: block; color: #795218; background: #fff5df; padding: 7px 9px; border-radius: 6px; overflow-wrap: anywhere; }
+.dashboard-toolbar .range-message { margin: 4px 0 0; }
+.dashboard-filters > .range-hint { grid-column: 1 / -1; }
+.dataset > div > .range-hint { margin-bottom: 12px; }
+.summary-range-warning { color: #795218; font-weight: 600; }

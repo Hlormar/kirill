@@ -1,0 +1,6 @@
+{# доступный диапазон данных для фильтра #}
+<div class="range-hint" data-range-result data-low="{{ info.low|default:'' }}" data-high="{{ info.high|default:'' }}"
+     data-empty-message="{{ info.no_data|default:'Нет данных для выбранных условий.' }}" data-partial-message="{{ info.partial|default:'' }}">
+    {% if info.label %}<span class="range-label">Доступные данные: {{ info.label|lower }}.</span>{% endif %}
+    <span class="range-message" role="status"{% if not info.message %} hidden{% endif %}>{{ info.message }}</span>
+</div>
