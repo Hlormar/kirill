@@ -29,8 +29,7 @@ class Employee(models.Model):
             return
         # Кадровые даты должны охватывать все документы сотрудника.
         errors = {}
-        for records, field in ((self.sale_set, "sale_date"), (self.returndoc_set, "return_date"),
-                               (self.writeoff_set, "write_off_date")):
+        for records, field in ((self.sale_set, "sale_date"), (self.returndoc_set, "return_date")):
             dates = records.aggregate(first=models.Min(field), last=models.Max(field))
             if dates["first"] and self.hire_date > dates["first"]:
                 errors["hire_date"] = "У сотрудника уже есть операции до этой даты."
@@ -299,16 +298,11 @@ class SupplyProduct(models.Model):
 
 class WriteOff(models.Model):
     write_off_id = models.AutoField(primary_key=True, verbose_name="№")
-    employee = models.ForeignKey(Employee, models.PROTECT, verbose_name="Сотрудник")
     reason = models.CharField(max_length=200, verbose_name="Причина", validators=[validate_text])
     write_off_date = models.DateField(verbose_name="Дата списания", validators=[validate_operation_day])
 
     def __str__(self):
         return f"Списание №{self.pk} от {self.write_off_date:%d.%m.%Y}"
-
-    def clean(self):
-        if self.employee_id:
-            self.employee.check_operation_date("write_off_date", self.write_off_date)
 
     class Meta:
         verbose_name = 'Списание'

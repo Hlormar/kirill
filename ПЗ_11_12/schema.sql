@@ -389,7 +389,6 @@ ALTER TABLE public.supply ALTER COLUMN supply_id ADD GENERATED ALWAYS AS IDENTIT
 
 CREATE TABLE public.write_off (
     write_off_id integer NOT NULL,
-    employee_id integer NOT NULL,
     reason character varying(200) NOT NULL,
     write_off_date date NOT NULL
 );
@@ -693,14 +692,6 @@ ALTER TABLE ONLY public.supply_product
 
 ALTER TABLE ONLY public.supply
     ADD CONSTRAINT supply_supplier_id_fkey FOREIGN KEY (supplier_id) REFERENCES public.supplier(supplier_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
-
-
---
--- Name: write_off write_off_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.write_off
-    ADD CONSTRAINT write_off_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employee(employee_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
 
 
 --

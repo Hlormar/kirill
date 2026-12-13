@@ -31,8 +31,8 @@ TABLES = {
     "suppliers": {"model": models.Supplier, "title": "Поставщики", "columns": [("№", "pk"), ("Наименование", "name"), ("Почта", "email")], "search": ("name", "email")},
     "supplies": {"model": models.Supply, "title": "Поставки", "columns": [("№", "pk"), ("Дата", "supply_date"), ("Поставщик", "supplier__name")], "search": ("supply_id", "supplier__name"), "date": "supply_date"},
     "supply-items": {"model": models.SupplyProduct, "title": "Строки поставок", "columns": [("№", "pk"), ("Поставка", "supply__supply_id"), ("Поставщик", "supply__supplier__name"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена закупки", "supplier_price")], "search": ("supply__supply_id", "supply__supplier__name", "product__name"), "date": "supply__supply_date"},
-    "write-offs": {"model": models.WriteOff, "title": "Списания", "columns": [("№", "pk"), ("Дата", "write_off_date"), ("Сотрудник", "employee__surname"), ("Причина", "reason")], "search": ("reason", "employee__surname"), "date": "write_off_date"},
-    "write-off-items": {"model": models.WriteOffProduct, "title": "Строки списаний", "columns": [("№", "pk"), ("Списание", "write_off__write_off_id"), ("Товар", "product__name"), ("Количество", "quantity")], "search": ("write_off__write_off_id", "write_off__employee__surname", "product__name"), "date": "write_off__write_off_date"},
+    "write-offs": {"model": models.WriteOff, "title": "Списания", "columns": [("№", "pk"), ("Дата", "write_off_date"), ("Причина", "reason")], "search": ("reason",), "date": "write_off_date"},
+    "write-off-items": {"model": models.WriteOffProduct, "title": "Строки списаний", "columns": [("№", "pk"), ("Списание", "write_off__write_off_id"), ("Товар", "product__name"), ("Количество", "quantity")], "search": ("write_off__write_off_id", "product__name"), "date": "write_off__write_off_date"},
 }
 
 MODEL_SLUGS = {config["model"]: slug for slug, config in TABLES.items()}
@@ -43,7 +43,7 @@ LOOKUP_SEARCH = {
     models.ReturnProduct: ("record_id", "product__name"), models.Sale: ("sale_id", "employee__surname", "employee__first_name", "payment_method"),
     models.SaleProduct: ("record_id", "sale__sale_id", "product__name"), models.Supplier: ("name", "email"),
     models.Supply: ("supply_id", "supplier__name"), models.SupplyProduct: ("record_id", "supply__supply_id", "product__name"),
-    models.WriteOff: ("write_off_id", "employee__surname", "reason"), models.WriteOffProduct: ("record_id", "write_off__write_off_id", "product__name"),
+    models.WriteOff: ("write_off_id", "reason"), models.WriteOffProduct: ("record_id", "write_off__write_off_id", "product__name"),
 }
 LOOKUP_COLUMNS = {
     models.Employee: [("№", "pk"), ("Фамилия", "surname"), ("Имя", "first_name"), ("Отчество", "patronymic"), ("Должность", "position__name")],
@@ -139,18 +139,18 @@ def searchable(queryset, fields, query):
         model = queryset.model
 
     condition = Q()
-    if number is not None:
-        number_condition = Q(pk=number)
-        for field_path in int_fields:
-            number_condition |= Q(**{field_path: number})
-        condition &= number_condition
-
     for word in query.split():
         word_condition = Q()
         for alias in aliases:
             word_condition |= Q(**{f"{alias}__contains": word.lower()})
         condition &= word_condition
 
+    # Номер записи — отдельная альтернатива тексту, а не обязательное условие.
+    if number is not None:
+        number_condition = Q(pk=number)
+        for field_path in int_fields:
+            number_condition |= Q(**{field_path: number})
+        condition = number_condition | condition if aliases else number_condition
     return queryset.filter(condition)   
 
 
