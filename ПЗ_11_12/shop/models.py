@@ -20,7 +20,7 @@ class Employee(models.Model):
     dismissal_date = models.DateField(blank=True, null=True, verbose_name="Дата увольнения")
 
     def __str__(self):
-        return f"{self.surname} {self.first_name}"
+        return f"{self.surname} {self.first_name} {self.patronymic}"
 
     def clean(self):
         if self.dismissal_date and self.hire_date and self.dismissal_date < self.hire_date:

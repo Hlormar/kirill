@@ -24,15 +24,15 @@ TABLES = {
     "positions": {"model": models.PositionRef, "title": "Должности", "columns": [("№", "pk"), ("Наименование", "name"), ("Оклад", "salary")], "search": ("name",)},
     "products": {"model": models.Product, "title": "Товары", "columns": [("№", "pk"), ("Наименование", "name"), ("Категория", "category__name"), ("Цена", "price")], "search": ("name", "category__name")},
     "categories": {"model": models.ProductCategory, "title": "Категории товаров", "columns": [("№", "pk"), ("Наименование", "name")], "search": ("name",)},
-    "returns": {"model": models.ReturnDoc, "title": "Возвраты", "columns": [("№", "pk"), ("Продажа", "sale__sale_id"), ("Сотрудник", "employee__surname"), ("Дата возврата", "return_date")], "search": ("sale__sale_id", "employee__surname", "employee__first_name"), "date": "return_date"},
-    "return-items": {"model": models.ReturnProduct, "title": "Строки возвратов", "columns": [("№", "pk"), ("Возврат", "return_field__return_id"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена", "unit_price")], "search": ("return_field__return_id", "return_field__sale__sale_id", "product__name")},
-    "sales": {"model": models.Sale, "title": "Продажи", "columns": [("№", "pk"), ("Дата", "sale_date"), ("Сотрудник", "employee__surname"), ("Оплата", "payment_method"), ("Маска карты", "masked_card")], "search": ("sale_id", "employee__surname", "employee__first_name", "payment_method"), "filters": ("payment_method",), "related_filters": ("employee",), "date": "sale_date"},
-    "sale-items": {"model": models.SaleProduct, "title": "Строки продаж", "columns": [("№", "pk"), ("Продажа", "sale__sale_id"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена", "unit_price")], "search": ("sale__sale_id", "sale__employee__surname", "product__name"), "date": "sale__sale_date"},
+    "returns": {"model": models.ReturnDoc, "title": "Возвраты", "columns": [("№", "pk"), ("Продажа", "sale"), ("Сотрудник", "employee"), ("Дата возврата", "return_date")], "search": ("sale__sale_id", "employee__surname", "employee__first_name", "employee__patronymic"), "date": "return_date"},
+    "return-items": {"model": models.ReturnProduct, "title": "Строки возвратов", "columns": [("№", "pk"), ("Возврат", "return_field"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена", "unit_price")], "search": ("return_field__return_id", "return_field__sale__sale_id", "product__name")},
+    "sales": {"model": models.Sale, "title": "Продажи", "columns": [("№", "pk"), ("Дата", "sale_date"), ("Сотрудник", "employee"), ("Оплата", "payment_method"), ("Маска карты", "masked_card")], "search": ("sale_id", "employee__surname", "employee__first_name", "employee__patronymic", "payment_method"), "filters": ("payment_method",), "related_filters": ("employee",), "date": "sale_date"},
+    "sale-items": {"model": models.SaleProduct, "title": "Строки продаж", "columns": [("№", "pk"), ("Продажа", "sale"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена", "unit_price")], "search": ("sale__sale_id", "sale__employee__surname", "product__name"), "date": "sale__sale_date"},
     "suppliers": {"model": models.Supplier, "title": "Поставщики", "columns": [("№", "pk"), ("Наименование", "name"), ("Почта", "email")], "search": ("name", "email")},
     "supplies": {"model": models.Supply, "title": "Поставки", "columns": [("№", "pk"), ("Дата", "supply_date"), ("Поставщик", "supplier__name")], "search": ("supply_id", "supplier__name"), "date": "supply_date"},
-    "supply-items": {"model": models.SupplyProduct, "title": "Строки поставок", "columns": [("№", "pk"), ("Поставка", "supply__supply_id"), ("Поставщик", "supply__supplier__name"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена закупки", "supplier_price")], "search": ("supply__supply_id", "supply__supplier__name", "product__name"), "date": "supply__supply_date"},
+    "supply-items": {"model": models.SupplyProduct, "title": "Строки поставок", "columns": [("№", "pk"), ("Поставка", "supply"), ("Поставщик", "supply__supplier__name"), ("Товар", "product__name"), ("Количество", "quantity"), ("Цена закупки", "supplier_price")], "search": ("supply__supply_id", "supply__supplier__name", "product__name"), "date": "supply__supply_date"},
     "write-offs": {"model": models.WriteOff, "title": "Списания", "columns": [("№", "pk"), ("Дата", "write_off_date"), ("Причина", "reason")], "search": ("reason",), "date": "write_off_date"},
-    "write-off-items": {"model": models.WriteOffProduct, "title": "Строки списаний", "columns": [("№", "pk"), ("Списание", "write_off__write_off_id"), ("Товар", "product__name"), ("Количество", "quantity")], "search": ("write_off__write_off_id", "product__name"), "date": "write_off__write_off_date"},
+    "write-off-items": {"model": models.WriteOffProduct, "title": "Строки списаний", "columns": [("№", "pk"), ("Списание", "write_off"), ("Товар", "product__name"), ("Количество", "quantity")], "search": ("write_off__write_off_id", "product__name"), "date": "write_off__write_off_date"},
 }
 
 MODEL_SLUGS = {config["model"]: slug for slug, config in TABLES.items()}
@@ -90,7 +90,7 @@ def value_at(obj, path):
 
 def reference_label(obj):
     if isinstance(obj, models.Employee):
-        return f"{obj.surname} {obj.first_name} · {obj.position.name} · №{obj.pk}"
+        return f"{obj} · {obj.position.name} · №{obj.pk}"
     if isinstance(obj, models.Product):
         return f"{obj.name} · {obj.category.name} · №{obj.pk}"
     if isinstance(obj, models.Supplier):
