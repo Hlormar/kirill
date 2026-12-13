@@ -54,3 +54,16 @@ class TableValidationTests(SimpleTestCase):
             with self.subTest(name=name), self.assertRaises(ValidationError):
                 model._meta.get_field(name).clean(tomorrow, None)
         models.SupplyProduct._meta.get_field("expiration_date").clean(tomorrow, None)
+
+    def test_pdf_tick_labels(self):
+        from .reports import tick_indexes
+
+        # Шесть годов должны быть подписаны все: раньше 2024 терялся из-за банковского округления.
+        self.assertEqual(tick_indexes(6), [0, 1, 2, 3, 4, 5])
+        for count in (10, 12, 30):
+            indexes = tick_indexes(count)
+            with self.subTest(count=count):
+                self.assertEqual(indexes, sorted(set(indexes)))
+                self.assertEqual(indexes[0], 0)
+                self.assertEqual(indexes[-1], count - 1)
+                self.assertLessEqual(len(indexes), 6)

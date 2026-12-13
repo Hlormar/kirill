@@ -1,5 +1,6 @@
 # выборки отчёты и расчёты
 from concurrent.futures import ThreadPoolExecutor
+from math import ceil
 from decimal import Decimal
 from html import escape
 from io import BytesIO
@@ -28,6 +29,14 @@ REPORTS = {
     "sales": ("Продажи по товарам", ("Продажа", "Дата", "Сотрудник", "Товар", "Кол-во", "Цена, ₽", "Сумма, ₽")),
     "supplies": ("Поставки по сумме документа", ("Поставка", "Дата", "Поставщик", "Товар", "Кол-во", "Цена, ₽", "Сумма, ₽")),
 }
+
+
+def tick_indexes(count, limit=6):
+    """Индексы подписей оси X — общие для страницы и PDF: все категории, если места хватает, иначе с постоянным шагом."""
+    if count <= limit:
+        return list(range(count))
+    step = ceil((count - 1) / (limit - 1))
+    return list(range(0, count - 1, step)) + [count - 1]
 
 
 def money(value):
@@ -363,6 +372,7 @@ def dashboard_data(start=None, end=None, payment_method=None, available=None):
         "dashboard_charts": {
             "revenue": {"labels": [row["chart_period"].strftime(date_format) for row in dates],
                         "values": [float(row["total"]) for row in dates],
+                        "ticks": tick_indexes(len(dates)),
                         "grouping_caption": f"Выручка {grouping_caption}"},
             "payments": {"labels": [row["payment_method"].capitalize() for row in methods],
                          "values": [row["total"] for row in methods]},
@@ -378,6 +388,7 @@ def dashboard_data(start=None, end=None, payment_method=None, available=None):
                 "labels": [value.strftime(date_format) for value in activity_periods],
                 "sales": [sales_by_period.get(value, 0) for value in activity_periods],
                 "returns": [returns_by_period.get(value, 0) for value in activity_periods],
+                "ticks": tick_indexes(len(activity_periods)),
                 "grouping_caption": f"Операции {grouping_caption}",
                 "total_sales": order_count,
                 "total_returns": return_count,

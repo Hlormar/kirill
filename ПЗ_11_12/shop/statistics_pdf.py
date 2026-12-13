@@ -10,7 +10,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph
 
-from .reports import dashboard_data, money
+from .reports import dashboard_data, money, tick_indexes
 
 GREEN = colors.HexColor("#1d5747")
 INK = colors.HexColor("#182922")
@@ -62,12 +62,6 @@ def revenue_chart(canvas, box, chart):
     unit = 10 ** int(log10(maximum))
     step = ceil(maximum / 4 / unit * 10) * unit / 10
     ceiling = step * 4
-    for index in range(5):
-        grid_y = bottom + plot_height * index / 4
-        canvas.setStrokeColor(BORDER)
-        canvas.setLineWidth(.4)
-        canvas.line(left, grid_y, left + plot_width, grid_y)
-        text(canvas, left - 6, grid_y - 2, f"{step * index:,.0f}".replace(",", " "), 6.5, MUTED, "right")
     points = [(left + plot_width * index / max(1, len(values) - 1), bottom + plot_height * value / ceiling)
               for index, value in enumerate(values)]
     area = canvas.beginPath()
@@ -78,6 +72,13 @@ def revenue_chart(canvas, box, chart):
     area.close()
     canvas.setFillColor(colors.HexColor("#e2efe7"))
     canvas.drawPath(area, fill=1, stroke=0)
+    # Сетку рисуем поверх заливки, чтобы горизонтальные линии были видны сквозь график.
+    for index in range(5):
+        grid_y = bottom + plot_height * index / 4
+        canvas.setStrokeColor(BORDER)
+        canvas.setLineWidth(.4)
+        canvas.line(left, grid_y, left + plot_width, grid_y)
+        text(canvas, left - 6, grid_y - 2, f"{step * index:,.0f}".replace(",", " "), 6.5, MUTED, "right")
     line = canvas.beginPath()
     line.moveTo(*points[0])
     for point in points[1:]:
@@ -88,8 +89,7 @@ def revenue_chart(canvas, box, chart):
     canvas.setFillColor(GREEN)
     for point in points:
         canvas.circle(*point, 1.8, fill=1, stroke=0)
-    indexes = sorted({round(index * (len(labels) - 1) / 4) for index in range(5)})
-    for index in indexes:
+    for index in chart.get("ticks") or tick_indexes(len(labels)):
         text(canvas, points[index][0], bottom - 14, labels[index], 6.5, MUTED, "center")
 
 
@@ -175,8 +175,7 @@ def activity_chart(canvas, box, chart):
         canvas.rect(center - sale_width / 2, bottom, sale_width, plot_height * sales[index] / maximum, fill=1, stroke=0)
         canvas.setFillColor(colors.HexColor("#ba6257"))
         canvas.rect(center - return_width / 2, bottom, return_width, plot_height * returns[index] / maximum, fill=1, stroke=0)
-    indexes = sorted({round(index * (len(labels) - 1) / 4) for index in range(5)})
-    for index in indexes:
+    for index in chart.get("ticks") or tick_indexes(len(labels)):
         text(canvas, left + slot * (index + .5), bottom - 14, labels[index], 6, MUTED, "center")
     # Keep the legend below the date labels so they cannot overlap in the PDF.
     legend_y = y + 3
@@ -238,8 +237,9 @@ def make_statistics_pdf(start=None, end=None, payment_method=None, products_page
     revenue_chart(canvas, (24, 238, 340, 207), data["dashboard_charts"]["revenue"])
     payments_chart(canvas, (374, 238, 180, 207), data)
     products_chart(canvas, (564, 238, content_width - 540, 207), data["dashboard_charts"]["products"], products_page, products_order)
-    activity_chart(canvas, (24, 30, 310, 196), data["dashboard_charts"]["activity"])
-    employees_chart(canvas, (344, 30, content_width - 320, 196), data["dashboard_charts"]["employees"], employees_page, employees_order)
+    half = (content_width - 10) / 2
+    activity_chart(canvas, (24, 30, half, 196), data["dashboard_charts"]["activity"])
+    employees_chart(canvas, (24 + half + 10, 30, half, 196), data["dashboard_charts"]["employees"], employees_page, employees_order)
     canvas.showPage()
     canvas.save()
     return output.getvalue()

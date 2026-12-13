@@ -51,6 +51,12 @@
     }
     const rubles = new Intl.NumberFormat("ru-RU", {style: "currency", currency: "RUB", maximumFractionDigits: 0});
     const numbers = new Intl.NumberFormat("ru-RU");
+    // Подписи оси X считает сервер (reports.tick_indexes), поэтому PDF и страница совпадают.
+    function axisTicks(labels, ticks) {
+        const shown = new Set(ticks && ticks.length ? ticks : labels.map((_, index) => index));
+        return {autoSkip: false, maxRotation: 0, minRotation: 0,
+                callback: (_, index) => shown.has(index) ? labels[index] : null};
+    }
     Chart.defaults.font.family = "Inter, system-ui, sans-serif";
     Chart.defaults.font.size = 10;
     Chart.defaults.color = "#53665c";
@@ -75,7 +81,7 @@
                 interaction: {intersect: false, mode: "index"},
                 plugins: {tooltip: {callbacks: {label: context => rubles.format(context.parsed.y)}}},
                 scales: {
-                    x: {grid: {display: false}, ticks: {maxTicksLimit: 8}},
+                    x: {grid: {display: false}, ticks: axisTicks(data.revenue.labels, data.revenue.ticks)},
                     y: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {callback: value => numbers.format(value) + " ₽"}},
                 },
             },
@@ -194,7 +200,7 @@
                     }},
                 },
                 scales: {
-                    x: {grid: {display: false}, ticks: {maxTicksLimit: 10}},
+                    x: {grid: {display: false}, ticks: axisTicks(data.activity.labels, data.activity.ticks)},
                     y: {beginAtZero: true, grid: {color: "#eaf0ec"}, ticks: {precision: 0, callback: value => numbers.format(value)}},
                 },
             },
