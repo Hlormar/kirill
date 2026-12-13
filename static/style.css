@@ -1,6 +1,7 @@
 /* оформление страниц */
 * { box-sizing: border-box; }
 :root { font-family: Inter, system-ui, sans-serif; color: #222921; background: #f6f5f0; font-synthesis: none; }
+html { scrollbar-gutter: stable; }
 body { margin: 0; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; }
@@ -112,7 +113,21 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #74907b; outline-
 .report-table { margin-top: 25px; }
 .report-table .section-heading { margin-top: 0; }
 .table-scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .85rem; }
+td { overflow-wrap: anywhere; }
+/* Ширина зависит от типа отчёта, а не от содержимого текущей выборки. */
+.report-table table { min-width: 860px; }
+.report-albums th:nth-child(1) { width: 23%; }
+.report-albums th:nth-child(2) { width: 19%; }
+.report-albums th:nth-child(3) { width: 16%; }
+.report-albums th:nth-child(4) { width: 22%; }
+.report-albums th:nth-child(5), .report-albums th:nth-child(6) { width: 10%; }
+.report-artists th:nth-child(1) { width: 22%; }
+.report-artists th:nth-child(2) { width: 16%; }
+.report-artists th:nth-child(3) { width: 11%; }
+.report-artists th:nth-child(4) { width: 15%; }
+.report-artists th:nth-child(5) { width: 23%; }
+.report-artists th:nth-child(6) { width: 13%; }
 th { text-align: left; color: #747e6e; font-weight: 600; font-size: .75rem; }
 td, th { padding: 14px 10px; border-bottom: 1px solid #e6e8df; }
 td:nth-last-child(-n+2), th:nth-last-child(-n+2) { text-align: right; }
@@ -122,3 +137,89 @@ td:nth-last-child(-n+2), th:nth-last-child(-n+2) { text-align: right; }
 @media(max-width:450px) { .catalog-grid, .form-grid, .report-filters { grid-template-columns: 1fr; } .filters { grid-template-columns: 1fr 1fr; } .cover-title { font-size: 2rem; } .site-footer { flex-direction: column; } }
 @media(max-width:450px) { .nav-links { flex-wrap: wrap; column-gap: 15px; row-gap: 0; } .nav-links a { font-size: .82rem; } }
 @media print { .site-header,.site-footer,.report-filters,.back-link { display: none; } body { background: white; } main.shell { width: 100%; padding: 0; } .panel { border: 0; padding: 0; } .report-table { margin-top: 10px; } thead { display: table-header-group; } tr { break-inside: avoid; } }
+
+/* Общий поиск, сортировка и выбор значений */
+[hidden] { display: none !important; }
+.showcase-search, .picker-control, .year-range, .lookup-pages { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.showcase-search { width: min(100%, 495px); }
+.showcase-search input { font-size: .9rem; }
+.showcase-heading h1 { font-size: clamp(2rem, 3.6vw, 3rem); }
+.year-range > * { flex: 1; }
+.field > label { color: #5b655b; }
+.picker-control button { flex-shrink: 0; font-size: .8rem; padding: 8px 12px; }
+.picker-control input { flex: 1; }
+.picker-control .pick-clear { font-size: 1.15rem; width: 32px; padding: 0; }
+[data-picker="artist_id"] .pick-open { min-width: 0; flex: 1; justify-content: space-between; text-align: left; background: white; font-weight: 400; gap: 5px; overflow-wrap: anywhere; }
+[data-picker="artist_id"] .pick-open:hover { border-color: #74907b; }
+[data-picker="artist_id"] .pick-open::after { content: '⌕'; font-size: 1.2rem; line-height: 1; color: #536754; }
+.filters .pick-open:not([id]), .filters .pick-clear, .report-filters .pick-clear { padding: 0 8px; }
+.filters .pick-open:not([id]) { font-size: 0; width: 38px; }
+.filters .pick-open:not([id])::after { content: '•••'; font-size: .84rem; letter-spacing: 1px; }
+.filters { margin-bottom: 16px; }
+.catalog-order { display: flex; gap: 8px 20px; flex-wrap: wrap; align-items: center; margin: 0 0 22px; font-size: .82rem; }
+.catalog-order > span { color: #72796f; }
+.sort-link, button.sort-link { background: transparent; padding: 5px 0; border: 0; min-height: 0; color: #42584a; font-size: inherit; font-weight: 650; white-space: nowrap; text-decoration: none; }
+.sort-link span { display: inline-block; width: 1em; margin-left: 4px; text-align: center; font-size: .9rem; }
+.sort-link:hover, .sort-link:focus-visible, th[aria-sort="ascending"] .sort-link, th[aria-sort="descending"] .sort-link, .catalog-order .sort-link.active { color: #aa401d; text-decoration: underline; text-underline-offset: 4px; }
+button:focus-visible, a:focus-visible { outline: 2px solid #74907b; outline-offset: 2px; }
+body:has(#lookup[open]) { overflow: hidden; }
+#lookup { width: min(860px, calc(100vw - 32px)); max-width: none; max-height: 90dvh; border: 1px solid #d5dacd; border-radius: 14px; padding: 0; background: #fffefa; color: inherit; box-shadow: 0 18px 80px #102e2540; }
+#lookup[open] { display: flex; flex-direction: column; }
+#lookup::backdrop { background: rgba(15,34,29,.55); }
+.lookup-top, .lookup-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 24px; flex-wrap: wrap; }
+.lookup-top h2 { font-size: 1.4rem; margin-bottom: 3px; }
+.lookup-top p, .lookup-pages { margin: 0; font-size: .82rem; }
+.lookup-filters { display: grid; grid-template-columns: 1.4fr 1fr auto auto; align-items: end; gap: 12px; padding: 0 24px 20px; }
+.lookup-scroll { min-height: 110px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.lookup-scroll table { min-width: 610px; border-collapse: separate; border-spacing: 0; }
+/* Свободное место занимают названия. Под числа и кнопки место отведено заранее. */
+.lookup-scroll th:last-child { width: 144px; }
+.lookup-scroll th:nth-last-child(2) { width: 130px; }
+.lookup-scroll th:nth-child(2) { width: 164px; }
+[data-lookup="artist_id"] .lookup-scroll table { min-width: 740px; }
+[data-lookup="artist_id"] .lookup-scroll th:nth-child(2) { width: 132px; }
+[data-lookup="artist_id"] .lookup-scroll th:first-child { width: 24%; }
+.lookup-scroll th { position: sticky; top: 0; background: #eef0e9; z-index: 1; }
+.lookup-scroll th, .lookup-scroll td { padding: 9px 12px; text-align: left; }
+.lookup-scroll :is(td, th):first-child { padding-left: 24px; font-weight: 600; }
+.lookup-scroll :is(td, th):last-child { text-align: center; }
+.lookup-scroll tbody tr:has(button) { cursor: pointer; }
+.lookup-scroll tbody tr:has(button):hover { background: #f5f6ef; }
+.lookup-scroll tbody tr.picked { background: #eef3e9; }
+.lookup-scroll .no-results:first-child { text-align: center; padding: 32px 16px; font-weight: 400; }
+.pick-row { font-size: .78rem; min-width: 100px; min-height: 34px; padding: 6px 10px; white-space: nowrap; }
+.lookup-bottom { padding-block: 14px; border-top: 1px solid #e6e8df; }
+.lookup-bottom [data-apply] { margin-left: auto; }
+@media (max-width: 960px) {
+  .showcase-heading { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .showcase-search { width: 100%; }
+}
+@media (max-width: 760px) {
+  .lookup-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 14px 14px; }
+  .lookup-top, .lookup-bottom { padding: 12px 14px; gap: 8px; }
+  .lookup-top h2 { font-size: 1.06rem; }
+  #lookup button:not(.sort-link) { padding: 7px 10px; min-height: 36px; font-size: .8rem; }
+  .lookup-scroll table { font-size: .79rem; }
+  .lookup-scroll :is(td, th):first-child { padding-left: 14px; min-width: 110px; }
+  .lookup-scroll th, .lookup-scroll td { padding: 8px; }
+  .lookup-pages { width: 100%; justify-content: space-between; }
+  .lookup-bottom [data-apply] { width: 100%; }
+  .panel { padding: 16px; }
+  .catalog-order { gap: 8px 14px; }
+  .showcase-search { flex-wrap: wrap; }
+  .showcase-search input { flex: 1 1 190px; }
+}
+@media(max-width: 520px) {
+  .filters [data-picker], .filters .filter-actions, .filters .field:has([name=q]) { grid-column: 1 / -1; }
+  .filters .pick-open:not([id]) { width: auto; padding: 8px 12px; font-size: .8rem; }
+  .filters .pick-open:not([id])::after { content: none; }
+  .filters, .report-filters { gap: 12px; }
+  .catalog-order { font-size: .76rem; }
+  .lookup-scroll th:last-child { width: 126px; }
+}
+@media print {
+  .report-table table { min-width: 0; }
+  .report-table .sort-link { white-space: normal; }
+  .report-table :is(th, td) { padding: 6px 4px; }
+}
+@media print { .sort-link span { display: none; } .sort-link { color: inherit !important; text-decoration: none !important; } }

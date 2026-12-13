@@ -24,9 +24,9 @@ def make_pdf(kind, documents, form):
     for field in (form['q'], form['genre'], form['year_from'], form['year_to']):
         if form.cleaned_data.get(field.name):
             filters.append(f'{field.label}: {form.cleaned_data[field.name]}')
-    if kind == 'artists' and form.cleaned_data.get('country'):
+    if form.cleaned_data.get('country'):
         filters.append('Страна: ' + form.cleaned_data['country'])
-    if kind == 'albums' and form.cleaned_data.get('artist_id'):
+    if form.cleaned_data.get('artist_id'):
         filters.append('Исполнитель: ' + dict(form.fields['artist_id'].choices)[form.cleaned_data.get('artist_id')])
     records = []
     if kind == 'albums':

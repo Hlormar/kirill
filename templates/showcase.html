@@ -2,11 +2,16 @@
 {% extends 'base.html' %}{% load catalog_tags %}
 {% block title %}Главная · Фонотека{% endblock %}
 {% block content %}
-<div class="page-heading">
+<div class="page-heading showcase-heading">
   <div>
     <h1>Альбомы и исполнители</h1>
     <p class="muted">Альбомов: {{ album_count }} · Исполнителей: {{ artist_count }}</p>
   </div>
+  <form class="showcase-search" role="search" method="get">
+    <input type="search" name="q" value="{{ query }}" maxlength="160" placeholder="Альбом, исполнитель или псевдоним" aria-label="Поиск по альбомам и исполнителям">
+    <button type="submit">Найти</button>
+    {% if query %}<a class="text-link" href="{% url 'showcase' %}">Сбросить</a>{% endif %}
+  </form>
 </div>
 <div class="catalog-grid showcase-grid">
   {% for card in cards %}
@@ -28,7 +33,7 @@
       {% endwith %}
     {% endif %}
   {% empty %}
-    <div class="empty panel"><h2>В каталоге пока нет записей</h2><a href="{% url 'artist_new' %}">Добавить исполнителя</a></div>
+    <div class="empty panel">{% if query %}<h2>Ничего не найдено</h2><a href="{% url 'showcase' %}">Показать весь каталог</a>{% else %}<h2>В каталоге пока нет записей</h2><a href="{% url 'artist_new' %}">Добавить исполнителя</a>{% endif %}</div>
   {% endfor %}
 </div>
 {% endblock %}

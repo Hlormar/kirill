@@ -1,2 +1,13 @@
-{# поле формы #}
+{% if field.name == 'country' or field.name == 'genre' or field.name == 'genres' or field.name == 'artist_id' %}
+<div class="field" data-picker="{{ field.name }}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  <div class="picker-control">
+    {{ field }}
+    <button type="button" class="secondary pick-open" aria-haspopup="dialog" aria-controls="lookup" hidden>Выбрать</button>
+    {% if not field.field.required %}<button type="button" class="secondary pick-clear" aria-label="Сбросить поле «{{ field.label }}»" hidden>×</button>{% endif %}
+  </div>
+  {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+</div>
+{% else %}
 <label class="field" for="{{ field.id_for_label }}"><span>{{ field.label }}</span>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+{% endif %}

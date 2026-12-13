@@ -35,15 +35,9 @@ if (trackContainer) {
     renumberTracks();
 }
 
-const typeSelect = document.getElementById("id_document_type");
-if (typeSelect) {
-    function showFilters() {
-        document.getElementById("id_artist_id").closest("label").hidden = typeSelect.value !== "albums";
-        document.getElementById("id_country").closest("label").hidden = typeSelect.value !== "artists";
-    }
-    typeSelect.addEventListener("change", showFilters);
-    showFilters();
-}
+document.getElementById("id_document_type")?.addEventListener("change", () => {
+    document.getElementById("id_sort").value = "";
+});
 document.querySelectorAll("[data-print]").forEach(button => {
     button.addEventListener("click", () => window.print());
 });

@@ -47,7 +47,7 @@ class AlbumForm(GenresMixin, forms.Form):
     artist_id = forms.ChoiceField(label='Исполнитель')
     release_date = forms.DateField(label='Дата выпуска', input_formats=['%Y-%m-%d'],
                                    widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
-    genres = forms.CharField(label='Жанры через запятую', max_length=250)
+    genres = forms.CharField(label='Жанры', max_length=250, widget=forms.TextInput(attrs={'placeholder': 'Один или несколько через запятую'}))
     label = forms.CharField(label='Лейбл', max_length=120)
     language = forms.CharField(label='Язык', max_length=80)
     notes = forms.CharField(label='Примечание к альбому', max_length=1000, required=False, widget=forms.Textarea)
@@ -71,7 +71,7 @@ class ArtistForm(GenresMixin, forms.Form):
     kind = forms.ChoiceField(label='Тип', choices=[('group', 'Группа'), ('solo', 'Сольный исполнитель')], initial='solo')
     country = forms.CharField(label='Страна', max_length=80)
     start_year = forms.IntegerField(label='Год начала деятельности', min_value=1800, max_value=2100)
-    genres = forms.CharField(label='Жанры через запятую', max_length=250)
+    genres = forms.CharField(label='Жанры', max_length=250, widget=forms.TextInput(attrs={'placeholder': 'Один или несколько через запятую'}))
     members = forms.CharField(label='Участники — по одному на строке', max_length=3000, required=False, widget=forms.Textarea)
     bio = forms.CharField(label='Описание', max_length=3000, required=False, widget=forms.Textarea)
 
@@ -85,6 +85,7 @@ class DeleteForm(forms.Form):
 
 
 class FilterForm(forms.Form):
+    sort = forms.CharField(required=False, widget=forms.HiddenInput)
     q = forms.CharField(label='Поиск', max_length=160, required=False)
     genre = forms.CharField(label='Жанр', max_length=80, required=False)
     country = forms.CharField(label='Страна', max_length=80, required=False)

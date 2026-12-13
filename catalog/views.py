@@ -15,7 +15,7 @@ from pymongo.errors import DuplicateKeyError
 from database import CatalogError, album_pipeline, connect, delete_album, delete_artist, save_album, save_artist
 from .formatting import duration
 from .forms import AlbumForm, ArtistForm, DeleteForm, FilterForm, TrackFormSet, clean_list
-from .queries import find_documents, present
+from .queries import find_documents, present, sort_headers
 
 
 @lru_cache(maxsize=1)
@@ -37,8 +37,20 @@ def load(db, collection, identifier):
     return document
 
 
-def artist_choices(db):
-    return [(str(a['_id']), a['name']) for a in db.artists.find().sort('name', 1)]
+def lookup_data(db):
+    fields = dict(name=1, aliases=1, country=1, genres=1, kind=1, album_count=1)
+    artists = []
+    for row in db.artists.find({}, fields).sort('name', 1):
+        row['id'] = str(row.pop('_id'))
+        artists.append(row)
+    album_genres = list(db.albums.aggregate([
+        {'$unwind': '$genres'}, {'$group': {'_id': '$genres', 'count': {'$sum': 1}}},
+    ]))
+    return {'artists': artists, 'albumGenres': album_genres}
+
+
+def artist_choices(lookup):
+    return [(a['id'], a['name']) for a in lookup['artists']]
 
 
 def pagination(request, rows):
@@ -61,19 +73,22 @@ def pagination(request, rows):
 
 def catalog_page(request, kind):
     db = get_database()
-    form = FilterForm(request.GET, artist_choices=artist_choices(db))
+    lookup = lookup_data(db)
+    form = FilterForm(request.GET, artist_choices=artist_choices(lookup))
     valid = form.is_valid()
     rows = find_documents(db, kind, form.cleaned_data) if valid else []
     return render(request, 'catalog.html', {'kind': kind, 'title': 'Музыкальные альбомы' if kind == 'albums' else 'Исполнители',
-                  'form': form, 'result': pagination(request, rows), 'artists_count': db.artists.count_documents({})},
+                  'form': form, 'result': pagination(request, rows), 'artists_count': len(lookup['artists']),
+                  'lookup': lookup, 'headers': sort_headers(kind, form.cleaned_data.get('sort'))},
                   status=200 if valid else 400)
 
 
 @require_GET
 def showcase(request):
     db = get_database()
-    albums = find_documents(db, 'albums', {})
-    artists = find_documents(db, 'artists', {})
+    query = request.GET.get('q', '').strip()[:160]
+    albums = find_documents(db, 'albums', {'q': query})
+    artists = find_documents(db, 'artists', {'q': query})
     cards = []
     for album, artist in zip_longest(albums, artists):
         if album is not None:
@@ -81,7 +96,7 @@ def showcase(request):
         if artist is not None:
             cards.append({'kind': 'artist', 'item': artist})
     return render(request, 'showcase.html', {
-        'cards': cards, 'album_count': len(albums), 'artist_count': len(artists),
+        'cards': cards, 'album_count': len(albums), 'artist_count': len(artists), 'query': query,
     })
 
 
@@ -115,7 +130,8 @@ def album_edit(request, identifier=None):
                    'label': old['release']['label'], 'language': old['release']['language'], 'notes': old.get('notes', '')}
         tracks_initial = [{'title': t['title'], 'duration': duration(t['duration_seconds'])} for t in old['tracks']]
     data = request.POST if request.method == 'POST' else None
-    form = AlbumForm(data, initial=initial, artist_choices=artist_choices(db), editing=bool(old))
+    lookup = lookup_data(db)
+    form = AlbumForm(data, initial=initial, artist_choices=artist_choices(lookup), editing=bool(old))
     tracks = TrackFormSet(data, initial=tracks_initial, prefix='tracks')
     status = 200
     if request.method == 'POST':
@@ -147,7 +163,7 @@ def album_edit(request, identifier=None):
             except CatalogError as error:
                 form.add_error(None, str(error))
                 status = 409
-    return render(request, 'album_form.html', {'form': form, 'tracks': tracks, 'old': present(old) if old else None}, status=status)
+    return render(request, 'album_form.html', {'form': form, 'lookup': lookup, 'tracks': tracks, 'old': present(old) if old else None}, status=status)
 
 
 @require_http_methods(['GET', 'POST'])
@@ -175,7 +191,7 @@ def artist_edit(request, identifier=None):
             except CatalogError as error:
                 form.add_error(None, str(error))
                 status = 409
-    return render(request, 'artist_form.html', {'form': form, 'old': present(old) if old else None}, status=status)
+    return render(request, 'artist_form.html', {'form': form, 'lookup': lookup_data(db), 'old': present(old) if old else None}, status=status)
 
 
 @require_http_methods(['GET', 'POST'])
@@ -205,7 +221,8 @@ def delete(request, kind, identifier):
 @require_GET
 def reports(request):
     db = get_database()
-    form = FilterForm(request.GET, artist_choices=artist_choices(db))
+    lookup = lookup_data(db)
+    form = FilterForm(request.GET, artist_choices=artist_choices(lookup))
     valid = form.is_valid()
     kind = form.cleaned_data.get('document_type', 'albums')
     rows = find_documents(db, kind, form.cleaned_data) if valid else []
@@ -214,7 +231,10 @@ def reports(request):
         response = HttpResponse(make_pdf(kind, rows, form), content_type='application/pdf')
         response['Content-Disposition'] = f'attachment; filename="music_{kind}_report.pdf"'
         return response
-    return render(request, 'reports.html', {'form': form, 'kind': kind, 'rows': rows}, status=200 if valid else 400)
+    return render(request, 'reports.html', {
+        'form': form, 'kind': kind, 'rows': rows, 'lookup': lookup,
+        'headers': sort_headers(kind, form.cleaned_data.get('sort')),
+    }, status=200 if valid else 400)
 
 
 def csrf_failure(request, reason=''):

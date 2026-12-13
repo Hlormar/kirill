@@ -1,0 +1,26 @@
+{% load static %}
+{{ lookup|json_script:"lookup-data" }}
+<script defer src="{% static 'lookup.js' %}?v=columns3"></script>
+<dialog id="lookup" aria-labelledby="lookup-title">
+  <header class="lookup-top">
+    <div><h2 id="lookup-title"></h2><p id="lookup-count" class="muted" role="status"></p></div>
+    <button type="button" class="secondary" data-close>Закрыть</button>
+  </header>
+  <form class="lookup-filters">
+    <label class="field"><span>Поиск</span><input type="search" autocomplete="off" autofocus></label>
+    <label class="field"><span data-filter-name></span><select data-filter></select></label>
+    <button type="submit">Найти</button>
+    <button type="reset" class="secondary">Сбросить</button>
+  </form>
+  <div class="table-scroll lookup-scroll">
+    <table aria-labelledby="lookup-title"><thead><tr></tr></thead><tbody></tbody></table>
+  </div>
+  <footer class="lookup-bottom">
+    <div class="lookup-pages">
+      <button type="button" class="secondary" data-prev>Назад</button>
+      <span data-page></span>
+      <button type="button" class="secondary" data-next>Далее</button>
+    </div>
+    <button type="button" data-apply>Применить</button>
+  </footer>
+</dialog>

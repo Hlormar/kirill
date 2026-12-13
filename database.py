@@ -139,11 +139,12 @@ def delete_artist(db, artist_id, version):
         raise CatalogError('Удаление недоступно. У исполнителя есть альбомы либо запись уже изменена. Обновите страницу.')
 
 
-def album_pipeline(query=None):
+def album_pipeline(query=None, joined=None):
     return [
         {'$match': query or {}},
         {'$lookup': {'from': 'artists', 'localField': 'artist_id', 'foreignField': '_id', 'as': 'artist'}},
         {'$unwind': '$artist'},
+        *([{'$match': joined}] if joined else []),
         {'$addFields': {'duration_seconds': {'$sum': '$tracks.duration_seconds'}, 'track_count': {'$size': '$tracks'}}},
         {'$sort': {'release.date': -1, 'title': 1, '_id': 1}},
     ]

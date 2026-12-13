@@ -103,6 +103,63 @@ class CatalogTests(SimpleTestCase):
             self.assertTrue(pdf.content.startswith(b'%PDF'))
             self.assertIn('attachment;', pdf['Content-Disposition'])
 
+    def test_showcase_search_matches_both_collections_and_aliases(self):
+        for text, albums, artists in [('макАн', 1, 1), ('шип', 1, 1), ('dj zup', 2, 1),
+                                      ('кЛасс', 1, 0), ('2002+', 1, 0), ('.*', 0, 0)]:
+            with self.subTest(text=text):
+                page = self.browser.get('/', {'q': text})
+                self.assertContains(page, f'Альбомов: {albums} · Исполнителей: {artists}')
+                self.assertContains(page, 'class="album-card"', count=albums)
+                self.assertContains(page, 'class="album-card showcase-artist"', count=artists)
+        self.assertContains(self.browser.get('/', {'q': '   '}), 'Альбомов: 9 · Исполнителей: 8')
+
+    def test_partial_case_insensitive_filters_and_pdf(self):
+        for kind in ('albums', 'artists'):
+            for country in ('шве', 'ВЕц', ' ШВЕЦИЯ '):
+                params = {'document_type': kind, 'country': country, 'genre': 'аЛьТер'}
+                for url in ('/' + kind, '/reports'):
+                    response = self.browser.get(url, params)
+                    self.assertContains(response, 'Найдено 1')
+                    self.assertContains(response, 'Ecco2k')
+            self.assertContains(self.browser.get('/reports', dict(params, genre='.*')), 'Найдено 0')
+            pdf = self.browser.get('/reports', dict(params, format='pdf'))
+            self.assertTrue(pdf.content.startswith(b'%PDF'))
+        artist = self.db.artists.find_one({'name': 'MACAN'})
+        response = self.browser.get('/reports', {'document_type': 'artists', 'artist_id': str(artist['_id'])})
+        self.assertContains(response, 'Найдено 1')
+
+    def test_sorting_in_catalog_and_report(self):
+        from .queries import SORT_FIELDS
+        for kind, columns in SORT_FIELDS.items():
+            for field, _, getter in columns:
+                for sign in ('', '-'):
+                    with self.subTest(kind=kind, sort=sign + field):
+                        params = {'document_type': kind, 'sort': sign + field}
+                        report = self.browser.get('/reports', params)
+                        rows = report.context['rows']
+                        self.assertTrue(rows)
+                        values = [getter(row) for row in rows]
+                        self.assertEqual(values, sorted(values, key=lambda x: x.casefold() if isinstance(x, str) else x,
+                                                       reverse=bool(sign)))
+                        self.assertEqual(self.browser.get('/' + kind, params).context['result']['items'], rows)
+        response = self.browser.get('/reports', {'genre': 'хип', 'sort': 'title'})
+        self.assertContains(response, 'sort=-title')
+        self.assertContains(response, 'Найдено 4')
+
+    def test_lookups_use_current_documents_and_survive_validation(self):
+        for url in ('/artists/new', '/albums/new', '/reports', '/artists', '/albums'):
+            response = self.browser.get(url)
+            self.assertContains(response, 'id="lookup-data"')
+            self.assertEqual(len(response.context['lookup']['artists']), 8)
+        data = self.artist_data()
+        data.update(country='Новая страна', genres='Тестовый жанр, Рок', start_year='100')
+        self.assertContains(self.browser.post('/artists/new', data), data['genres'], status_code=400)
+        data['start_year'] = '2020'
+        self.assertEqual(self.browser.post('/artists/new', data).status_code, 302)
+        page = self.browser.get('/reports')
+        self.assertTrue(any(a['country'] == data['country'] and 'Рок' in a['genres']
+                            for a in page.context['lookup']['artists']))
+
     def test_artist_create_rename_aliases_duplicates_and_stale_edit(self):
         data = self.artist_data()
         self.assertEqual(self.browser.post('/artists/new', data).status_code, 302)
