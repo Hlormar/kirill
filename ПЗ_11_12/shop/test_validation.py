@@ -1,11 +1,13 @@
 # проверка правил ввода без подключения к базе
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.core.exceptions import ValidationError
+from django.db.models.functions import TruncDate, TruncMonth, TruncQuarter, TruncWeek, TruncYear
 from django.test import SimpleTestCase
 from django.utils import timezone
 
 from . import models
+from .reports import chart_periods, chart_plan
 from .table_views import TABLES, make_form
 
 
@@ -54,6 +56,24 @@ class TableValidationTests(SimpleTestCase):
             with self.subTest(name=name), self.assertRaises(ValidationError):
                 model._meta.get_field(name).clean(tomorrow, None)
         models.SupplyProduct._meta.get_field("expiration_date").clean(tomorrow, None)
+
+    def test_chart_plan(self):
+        cases = [
+            (date(2023, 2, 1), date(2023, 2, 28), TruncDate, 28),
+            (date(2023, 2, 1), date(2023, 3, 31), TruncWeek, 9),
+            (date(2023, 1, 1), date(2023, 12, 31), TruncMonth, 12),
+            (date(2023, 1, 1), date(2024, 1, 1), TruncMonth, 13),
+            (date(2023, 1, 1), date(2024, 12, 1), TruncQuarter, 8),
+            (date(2021, 1, 1), date(2026, 12, 31), TruncYear, 6),
+        ]
+        for start, end, truncation, count in cases:
+            with self.subTest(start=start, end=end):
+                self.assertIs(chart_plan(start, end)[0], truncation)
+                periods = chart_periods(start, end, truncation)
+                self.assertEqual(len(periods), count)
+                self.assertEqual(periods, sorted(set(periods)))
+        # Неделя начинается с понедельника, поэтому первый период может быть раньше начала.
+        self.assertEqual(chart_periods(date(2023, 2, 1), date(2023, 3, 31), TruncWeek)[0], date(2023, 1, 30))
 
     def test_pdf_tick_labels(self):
         from .reports import tick_indexes

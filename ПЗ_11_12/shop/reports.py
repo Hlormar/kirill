@@ -1,5 +1,6 @@
 # выборки отчёты и расчёты
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 from math import ceil
 from decimal import Decimal
 from html import escape
@@ -9,7 +10,7 @@ from pathlib import Path
 from django.core.paginator import Paginator
 from django.db import connection
 from django.db.models import Count, F, Max, Min, Sum
-from django.db.models.functions import TruncDate, TruncMonth, TruncYear
+from django.db.models.functions import TruncDate, TruncMonth, TruncQuarter, TruncWeek, TruncYear
 from django.utils import timezone
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -37,6 +38,55 @@ def tick_indexes(count, limit=6):
         return list(range(count))
     step = ceil((count - 1) / (limit - 1))
     return list(range(0, count - 1, step)) + [count - 1]
+
+
+def chart_plan(start, end):
+    """Шаг группировки графиков: длиннее период — крупнее деление, но не меньше пяти точек."""
+    days = (end - start).days + 1
+    if days <= 31:
+        return TruncDate, "%d.%m", "по дням"
+    if days <= 120:
+        return TruncWeek, "%d.%m", "по неделям"
+    if days <= 366:
+        return TruncMonth, "%m.%Y", "по месяцам"
+    if days <= 1096:
+        return TruncQuarter, "%m.%Y", "по кварталам"
+    return TruncYear, "%Y", "по годам"
+
+
+def period_begin(value, truncation):
+    """Начало периода, в который попадает дата; те же границы, что отдаёт TruncX в базе."""
+    if truncation is TruncWeek:
+        return value - timedelta(days=value.weekday())
+    if truncation is TruncMonth:
+        return value.replace(day=1)
+    if truncation is TruncQuarter:
+        return value.replace(month=3 * ((value.month - 1) // 3) + 1, day=1)
+    if truncation is TruncYear:
+        return value.replace(month=1, day=1)
+    return value
+
+
+def next_period(value, truncation):
+    if truncation is TruncWeek:
+        return value + timedelta(days=7)
+    if truncation is TruncMonth:
+        return date(value.year + value.month // 12, value.month % 12 + 1, 1)
+    if truncation is TruncQuarter:
+        return date(value.year + (value.month == 10), 1 if value.month == 10 else value.month + 3, 1)
+    if truncation is TruncYear:
+        return date(value.year + 1, 1, 1)
+    return value + timedelta(days=1)
+
+
+def chart_periods(start, end, truncation):
+    """Все периоды диапазона подряд, включая пустые: иначе ось рвётся и периоды не сравнить."""
+    current, last = period_begin(start, truncation), period_begin(end, truncation)
+    periods = []
+    while current <= last:
+        periods.append(current)
+        current = next_period(current, truncation)
+    return periods
 
 
 def money(value):
@@ -309,22 +359,18 @@ def dashboard_data(start=None, end=None, payment_method=None, available=None):
     bounds = operation_bounds(orders, returns) if not (start and end) else available
     period_start = start or bounds.get("start")
     period_end = end or bounds.get("end")
-    days_in_period = 0
-    within_year = True
+    periods = None
+    truncation, date_format, grouping_caption = TruncDate, "%d.%m", "по дням"
     if period_start and period_end:
-        days_in_period = (period_end - period_start).days + 1
-        # Обе даты включены. Год заканчивается перед годовщиной начала.
-        anniversary = (period_start.year + 1, period_start.month, period_start.day)
-        within_year = (period_end.year, period_end.month, period_end.day) < anniversary
-    if days_in_period <= 31:
-        truncation, date_format, grouping_caption = TruncDate, "%d.%m", "по дням"
-    elif within_year:
-        truncation, date_format, grouping_caption = TruncMonth, "%m.%Y", "по месяцам"
-    else:
-        truncation, date_format, grouping_caption = TruncYear, "%Y", "по годам"
+        truncation, date_format, grouping_caption = chart_plan(period_start, period_end)
+        # Полный календарь периода: пустые деления остаются на оси с нулевым значением.
+        periods = chart_periods(period_start, period_end, truncation)
 
-    dates = list(sales.annotate(chart_period=truncation("sale__sale_date")).values("chart_period")
-                 .annotate(total=Sum(sale_amount)).order_by("chart_period"))
+    revenue_rows = list(sales.annotate(chart_period=truncation("sale__sale_date")).values("chart_period")
+                        .annotate(total=Sum(sale_amount)).order_by("chart_period"))
+    revenue_by_period = {period_begin(row["chart_period"], truncation): row["total"] for row in revenue_rows}
+    dates = [{"chart_period": value, "total": revenue_by_period.get(value, Decimal(0))}
+             for value in periods or sorted(revenue_by_period)] if revenue_by_period else []
     products = list(sales.values("product__category__name").annotate(
         total=Sum(sale_amount)).order_by("-total", "product__category__name"))
     employees = list(orders.values(
@@ -349,9 +395,14 @@ def dashboard_data(start=None, end=None, payment_method=None, available=None):
                           .annotate(total=Count("pk")).order_by("chart_period"))
     activity_returns = list(returns.annotate(chart_period=truncation("return_date")).values("chart_period")
                             .annotate(total=Count("pk")).order_by("chart_period"))
-    sales_by_period = {row["chart_period"]: row["total"] for row in activity_sales}
-    returns_by_period = {row["chart_period"]: row["total"] for row in activity_returns}
-    activity_periods = sorted(set(sales_by_period) | set(returns_by_period))
+    sales_by_period = {period_begin(row["chart_period"], truncation): row["total"] for row in activity_sales}
+    returns_by_period = {period_begin(row["chart_period"], truncation): row["total"] for row in activity_returns}
+    if periods and (sales_by_period or returns_by_period):
+        activity_periods = periods
+    elif periods:
+        activity_periods = []
+    else:
+        activity_periods = sorted(set(sales_by_period) | set(returns_by_period))
     if period_start and period_end:
         period = f"{period_start:%d.%m.%Y} — {period_end:%d.%m.%Y}"
     elif period_start:
