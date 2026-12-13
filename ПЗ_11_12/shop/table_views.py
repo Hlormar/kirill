@@ -20,7 +20,7 @@ from . import models
 
 
 TABLES = {
-    "employees": {"model": models.Employee, "title": "Сотрудники", "columns": [("№", "pk"), ("Фамилия", "surname"), ("Имя", "first_name"), ("Должность", "position__name"), ("Телефон", "phone"), ("Дата приёма", "hire_date")], "search": ("surname", "first_name", "patronymic", "inn", "phone", "position__name"), "date": "hire_date"},
+    "employees": {"model": models.Employee, "title": "Сотрудники", "columns": [("№", "pk"), ("Фамилия", "surname"), ("Имя", "first_name"), ("Отчество", "patronymic"), ("Должность", "position__name"), ("Телефон", "phone"), ("Дата приёма", "hire_date")], "search": ("surname", "first_name", "patronymic", "inn", "phone", "position__name"), "date": "hire_date"},
     "positions": {"model": models.PositionRef, "title": "Должности", "columns": [("№", "pk"), ("Наименование", "name"), ("Оклад", "salary")], "search": ("name",)},
     "products": {"model": models.Product, "title": "Товары", "columns": [("№", "pk"), ("Наименование", "name"), ("Категория", "category__name"), ("Цена", "price")], "search": ("name", "category__name")},
     "categories": {"model": models.ProductCategory, "title": "Категории товаров", "columns": [("№", "pk"), ("Наименование", "name")], "search": ("name",)},
@@ -46,7 +46,7 @@ LOOKUP_SEARCH = {
     models.WriteOff: ("write_off_id", "employee__surname", "reason"), models.WriteOffProduct: ("record_id", "write_off__write_off_id", "product__name"),
 }
 LOOKUP_COLUMNS = {
-    models.Employee: [("№", "pk"), ("Фамилия", "surname"), ("Имя", "first_name"), ("Должность", "position__name")],
+    models.Employee: [("№", "pk"), ("Фамилия", "surname"), ("Имя", "first_name"), ("Отчество", "patronymic"), ("Должность", "position__name")],
     models.PositionRef: [("№", "pk"), ("Должность", "name"), ("Оклад", "salary")],
     models.Product: [("№", "pk"), ("Товар", "name"), ("Категория", "category__name"), ("Цена", "price")],
     models.ProductCategory: [("№", "pk"), ("Категория", "name")],
@@ -117,12 +117,12 @@ def record_number(value):
         return int(value)
     return None
 
-
+# добавлена возможность поиска по фамилии, имени, отчеству в любом порядке
 def searchable(queryset, fields, query):
     if not query:
         return queryset
     number = record_number(query)
-    condition = Q(pk=number) if number is not None else Q()
+    aliases, int_fields = [], []
     model = queryset.model
     for index, field_path in enumerate(fields):
         field = None
@@ -131,14 +131,27 @@ def searchable(queryset, fields, query):
             if field.is_relation:
                 model = field.remote_field.model
         if isinstance(field, IntegerField):
-            if number is not None:
-                condition |= Q(**{field_path: number})
+            int_fields.append(field_path)
         else:
             alias = f"_casefold_search_{index}"
             queryset = queryset.alias(**{alias: Lower(Collate(F(field_path), "ru-x-icu"))})
-            condition |= Q(**{alias + "__contains": query.lower()})
+            aliases.append(alias)
         model = queryset.model
-    return queryset.filter(condition)
+
+    condition = Q()
+    if number is not None:
+        number_condition = Q(pk=number)
+        for field_path in int_fields:
+            number_condition |= Q(**{field_path: number})
+        condition &= number_condition
+
+    for word in query.split():
+        word_condition = Q()
+        for alias in aliases:
+            word_condition |= Q(**{f"{alias}__contains": word.lower()})
+        condition &= word_condition
+
+    return queryset.filter(condition)   
 
 
 def filter_dates(params):

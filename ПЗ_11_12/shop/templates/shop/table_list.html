@@ -7,7 +7,7 @@
 {% if messages %}<div class="table-messages">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
 {% if filter_error %}<p class="message error" role="alert">{{ filter_error }}</p>{% endif %}
 <form class="table-filters card" method="get">
-<label class="search-field">Поиск<input type="search" name="q" value="{{ query }}" placeholder="Введите название, номер или фамилию"></label>
+<label class="search-field">Поиск<input type="search" name="q" value="{{ query }}" placeholder="Введите название, номер или ФИО"></label>
 {% for filter in filters %}<label>{{ filter.label }}<select name="{{ filter.name }}"><option value="">Все</option>{% for value, label, selected in filter.choices %}<option value="{{ value }}"{% if selected %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endfor %}
 {% for picker in related_filters %}
 <div class="filter-picker">
