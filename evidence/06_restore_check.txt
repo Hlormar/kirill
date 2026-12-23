@@ -1,0 +1,67 @@
+pg_restore: error: could not execute query: ERROR:  relation "public.write_off_product" does not exist
+Command was: ALTER TABLE ONLY public.write_off_product DROP CONSTRAINT write_off_product_write_off_id_fkey;
+ table_name | row_count 
+------------+-----------
+ employee   |       300
+(1 row)
+
+  table_name  | row_count 
+--------------+-----------
+ position_ref |       300
+(1 row)
+
+ table_name | row_count 
+------------+-----------
+ product    |       300
+(1 row)
+
+    table_name    | row_count 
+------------------+-----------
+ product_category |       300
+(1 row)
+
+ table_name | row_count 
+------------+-----------
+ return_doc |       300
+(1 row)
+
+   table_name   | row_count 
+----------------+-----------
+ return_product |       300
+(1 row)
+
+ table_name | row_count 
+------------+-----------
+ sale       |       300
+(1 row)
+
+  table_name  | row_count 
+--------------+-----------
+ sale_product |       300
+(1 row)
+
+ table_name | row_count 
+------------+-----------
+ supplier   |       300
+(1 row)
+
+ table_name | row_count 
+------------+-----------
+ supply     |       300
+(1 row)
+
+   table_name   | row_count 
+----------------+-----------
+ supply_product |       300
+(1 row)
+
+ table_name | row_count 
+------------+-----------
+ write_off  |       300
+(1 row)
+
+    table_name     | row_count 
+-------------------+-----------
+ write_off_product |       300
+(1 row)
+

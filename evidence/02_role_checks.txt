@@ -1,0 +1,78 @@
+BEGIN
+SET
+SET
+CREATE TABLE
+ALTER TABLE
+UPDATE 1
+   current_user   | rolcreatedb 
+------------------+-------------
+ trbd16_db_admins | t
+(1 row)
+
+ROLLBACK
+RESET
+BEGIN
+SET
+ employees_visible 
+-------------------
+               300
+(1 row)
+
+UPDATE 1
+DO
+ROLLBACK
+RESET
+BEGIN
+SET
+ categories_visible 
+--------------------
+                300
+(1 row)
+
+DO
+DO
+ROLLBACK
+RESET
+   role_name   |     tablename     | can_select | can_update 
+---------------+-------------------+------------+------------
+ trbd16_admin  | employee          | t          | t
+ trbd16_admin  | position_ref      | t          | t
+ trbd16_admin  | product           | t          | t
+ trbd16_admin  | product_category  | t          | t
+ trbd16_admin  | return_doc        | t          | t
+ trbd16_admin  | return_product    | t          | t
+ trbd16_admin  | sale              | t          | t
+ trbd16_admin  | sale_product      | t          | t
+ trbd16_admin  | supplier          | t          | t
+ trbd16_admin  | supply            | t          | t
+ trbd16_admin  | supply_product    | t          | t
+ trbd16_admin  | write_off         | t          | t
+ trbd16_admin  | write_off_product | t          | t
+ trbd16_editor | employee          | t          | f
+ trbd16_editor | position_ref      | t          | f
+ trbd16_editor | product           | t          | t
+ trbd16_editor | product_category  | t          | f
+ trbd16_editor | return_doc        | t          | f
+ trbd16_editor | return_product    | t          | f
+ trbd16_editor | sale              | t          | f
+ trbd16_editor | sale_product      | t          | f
+ trbd16_editor | supplier          | t          | t
+ trbd16_editor | supply            | t          | t
+ trbd16_editor | supply_product    | t          | t
+ trbd16_editor | write_off         | t          | f
+ trbd16_editor | write_off_product | t          | f
+ trbd16_reader | employee          | f          | f
+ trbd16_reader | position_ref      | t          | f
+ trbd16_reader | product           | f          | f
+ trbd16_reader | product_category  | t          | f
+ trbd16_reader | return_doc        | f          | f
+ trbd16_reader | return_product    | f          | f
+ trbd16_reader | sale              | f          | f
+ trbd16_reader | sale_product      | f          | f
+ trbd16_reader | supplier          | f          | f
+ trbd16_reader | supply            | f          | f
+ trbd16_reader | supply_product    | f          | f
+ trbd16_reader | write_off         | f          | f
+ trbd16_reader | write_off_product | f          | f
+(39 rows)
+

@@ -1,0 +1,134 @@
+Pager usage is off.
+       name       | setting |  source  
+------------------+---------+----------
+ track_activities | on      | database
+ track_counts     | on      | database
+ track_functions  | pl      | database
+ track_io_timing  | on      | database
+(4 rows)
+
+   datname   | usename  | state  |  backend_type  
+-------------+----------+--------+----------------
+ trbd16_shop | postgres | active | client backend
+(1 row)
+
+      relname      | n_live_tup | n_dead_tup | seq_scan | idx_scan 
+-------------------+------------+------------+----------+----------
+ employee          |        300 |          0 |        6 |        0
+ position_ref      |        300 |          0 |        3 |        0
+ product           |        300 |          2 |        9 |        0
+ product_category  |        300 |          0 |        4 |        0
+ return_doc        |        300 |          0 |        4 |        0
+ return_product    |        300 |          0 |        4 |        0
+ sale              |        300 |          0 |        4 |        0
+ sale_product      |        300 |          0 |        4 |        0
+ supplier          |        300 |          0 |        4 |        0
+ supply            |        300 |          0 |        3 |        0
+ supply_product    |        300 |          0 |        3 |        0
+ write_off         |        300 |          0 |        2 |        0
+ write_off_product |        300 |          0 |        4 |        0
+(13 rows)
+
+ relname |         indexrelname         | idx_scan | idx_tup_read 
+---------+------------------------------+----------+--------------
+ product | product_category_id_name_key |        0 |            0
+ product | product_pkey                 |        0 |            0
+(2 rows)
+
+CREATE FUNCTION
+ trbd16_product_count 
+----------------------
+                    1
+                    1
+                    1
+                    1
+                    1
+(5 rows)
+
+                                                  QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=7.75..7.76 rows=1 width=8) (actual time=0.028..0.028 rows=1.00 loops=1)
+   Buffers: shared hit=4
+   ->  Seq Scan on product  (cost=0.00..7.00 rows=300 width=0) (actual time=0.007..0.017 rows=300.00 loops=1)
+         Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.041 ms
+ Execution Time: 0.035 ms
+(8 rows)
+
+BEGIN
+SET
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Index Scan using product_pkey on product  (cost=0.15..8.17 rows=1 width=5) (actual time=0.011..0.014 rows=1.00 loops=1)
+   Index Cond: (product_id = 1)
+   Index Searches: 1
+   Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.042 ms
+ Execution Time: 0.021 ms
+(8 rows)
+
+COMMIT
+SELECT 300
+UPDATE 150
+DELETE 60
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+BEFORE VACUUM
+   relname   | seq_scan | idx_scan | n_live_tup | n_dead_tup | vacuum_count | analyze_count 
+-------------+----------+----------+------------+------------+--------------+---------------
+ product     |       16 |        1 |        300 |          2 |            0 |             0
+ vacuum_demo |        2 |          |        240 |        210 |            0 |             0
+(2 rows)
+
+         indexrelname         | idx_scan | idx_tup_read | idx_tup_fetch 
+------------------------------+----------+--------------+---------------
+ product_category_id_name_key |        0 |            0 |             0
+ product_pkey                 |        1 |            2 |             1
+(2 rows)
+
+       funcname       | calls | total_ms | self_ms 
+----------------------+-------+----------+---------
+ trbd16_product_count |     5 |    0.752 |   0.752
+(1 row)
+
+   datname   | blks_read | blks_hit | read_ms | write_ms 
+-------------+-----------+----------+---------+----------
+ trbd16_shop |        26 |    34300 |   0.034 |    0.258
+(1 row)
+
+VACUUM
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+AFTER VACUUM
+   relname   | seq_scan | idx_scan | n_live_tup | n_dead_tup | vacuum_count | analyze_count 
+-------------+----------+----------+------------+------------+--------------+---------------
+ product     |       16 |        1 |        300 |          2 |            0 |             0
+ vacuum_demo |        2 |          |        240 |          0 |            1 |             1
+(2 rows)
+
+         indexrelname         | idx_scan | idx_tup_read | idx_tup_fetch 
+------------------------------+----------+--------------+---------------
+ product_category_id_name_key |        0 |            0 |             0
+ product_pkey                 |        1 |            2 |             1
+(2 rows)
+
+       funcname       | calls | total_ms | self_ms 
+----------------------+-------+----------+---------
+ trbd16_product_count |     5 |    0.752 |   0.752
+(1 row)
+
+   datname   | blks_read | blks_hit | read_ms | write_ms 
+-------------+-----------+----------+---------+----------
+ trbd16_shop |        26 |    34915 |   0.034 |    0.330
+(1 row)
+
