@@ -1,1 +1,7 @@
-C:\Users\exvde\Desktop\БД\trbd_16\backups\20261224-040021-8668459d
+pg_dump via PowerShell: schema.sql, database.dump, product.sql, directory
+SSH loopback: pg_dump exit code 0
+pgAdmin: Process completed
+database.dump : 13 table data entries
+ssh.dump : 13 table data entries
+pgadmin.dump : 13 table data entries
+directory : 13 table data entries
